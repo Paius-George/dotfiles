@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# battery-watch - low/critical battery notifications (useful when fullscreen hides Waybar).
+# Triggered every 2 minutes by battery-watch.timer; exits immediately (zero background RAM).
+set -euo pipefail
+
+bat="/sys/class/power_supply/BAT0"
+[[ -d $bat ]] || bat=$(find /sys/class/power_supply -maxdepth 1 -name 'BAT*' | head -n1 || true)
+[[ -d ${bat:-} ]] || exit 0
+
+cap=$(<"$bat/capacity")
+status=$(<"$bat/status")
+state_file="${XDG_RUNTIME_DIR:-/tmp}/battery-watch.state"
+prev=$(cat "$state_file" 2>/dev/null || echo ok)
+
+if [[ $status != Discharging || $cap -gt 20 ]]; then
+  rm -f "$state_file"
+  exit 0
+fi
+
+if (( cap <= 8 )); then
+  if [[ $prev != critical ]]; then
+    echo critical > "$state_file"
+    command -v powerprofilesctl >/dev/null && powerprofilesctl set power-saver 2>/dev/null || true
+    notify-send -u critical -i battery-caution "Battery critical (${cap}%)" "Plug in charger now — switched to power-saver"
+  fi
+elif (( cap <= 15 )); then
+  if [[ $prev == ok ]]; then
+    echo low > "$state_file"
+    notify-send -u normal -i battery-low "Battery low (${cap}%)" "Consider plugging in the charger"
+  fi
+fi

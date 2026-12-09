@@ -42,22 +42,16 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
    sudo pacman -S --needed - < packages/pacman.txt
    yay -S --needed - < packages/aur.txt
    ```
-2. Symlink the dotfiles (backs up existing files to `~/.dotfiles-backup/`):
+2. Symlink dotfiles and enable systemd user services/timers (backs up existing files to `~/.dotfiles-backup/`):
    ```bash
    ./install.sh --dry-run   # preview changes
-   ./install.sh             # apply symlinks
+   ./install.sh --setup     # apply symlinks + enable waybar/hypridle/polkit/battery-watch
    ```
-3. Enable user services:
-   ```bash
-   systemctl --user daemon-reload
-   systemctl --user enable --now waybar.service hypridle.service hyprpolkitagent.service
-   systemctl --user mask at-spi-dbus-bus.service
-   ```
-4. Apply a wallpaper to generate all `matugen` theme files:
+3. Apply a wallpaper to generate all `matugen` theme files:
    ```bash
    ~/.local/bin/wallpaper /path/to/wallpaper.jpg
    ```
-5. Keep package lists up to date anytime with `sync-pkgs`.
+4. Keep package lists up to date anytime with `sync-pkgs`.
 
 ## Keybinds
 

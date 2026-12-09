@@ -1,0 +1,31 @@
+# ~/.config/git/config - shared Git defaults (personal user.name / user.email / gh
+# credentials stay in ~/.gitconfig, which overrides this file and is never committed)
+
+[init]
+	defaultBranch = main
+
+[pull]
+	rebase = true
+
+[push]
+	autoSetupRemote = true
+
+[fetch]
+	prune = true
+
+[diff]
+	algorithm = histogram
+	colorMoved = default
+
+[merge]
+	conflictStyle = zdiff3
+
+[rerere]
+	enabled = true
+
+[alias]
+	st = status -sb
+	co = checkout
+	br = branch
+	lg = log --oneline --graph --decorate -20
+	amend = commit --amend --no-edit
