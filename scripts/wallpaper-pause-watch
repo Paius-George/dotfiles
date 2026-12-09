@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""wallpaper-pause-watch - auto-pause mpvpaper whenever the focused workspace has any open window.
+
+Listens directly on Hyprland's event socket (.socket2.sock) — zero polling, ~0% CPU.
+Exits automatically when mpvpaper is no longer running.
+"""
+import json
+import os
+import socket
+import subprocess
+import time
+
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+SIG = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+HYPR_SOCK = os.path.join(RUNTIME, "hypr", SIG, ".socket2.sock")
+MPV_SOCK = os.path.join(RUNTIME, "mpvpaper.sock")
+
+RELEVANT_EVENTS = (
+    "workspace>>",
+    "workspacev2>>",
+    "focusedmon>>",
+    "focusedmonv2>>",
+    "openwindow>>",
+    "closewindow>>",
+    "movewindow>>",
+    "movewindowv2>>",
+    "activespecial>>",
+    "activespecialv2>>",
+    "fullscreen>>",
+)
+
+
+def mpvpaper_running() -> bool:
+    return subprocess.run(["pgrep", "-x", "mpvpaper"], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def should_pause() -> bool:
+    try:
+        mons = json.loads(subprocess.check_output(["hyprctl", "-j", "monitors"], text=True, timeout=2))
+        focused = next((m for m in mons if m.get("focused")), mons[0] if mons else None)
+        if not focused:
+            return False
+        if focused.get("specialWorkspace", {}).get("id", 0) != 0:
+            return True
+        ws_id = focused["activeWorkspace"]["id"]
+        workspaces = json.loads(subprocess.check_output(["hyprctl", "-j", "workspaces"], text=True, timeout=2))
+        ws = next((w for w in workspaces if w.get("id") == ws_id), None)
+        return (ws.get("windows", 0) > 0) if ws else False
+    except Exception:
+        return False
+
+
+def set_mpv_pause(paused: bool) -> bool:
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(1.0)
+            s.connect(MPV_SOCK)
+            payload = json.dumps({"command": ["set_property", "pause", paused]}) + "\n"
+            s.sendall(payload.encode("utf-8"))
+        return True
+    except OSError:
+        return False
+
+
+def main() -> None:
+    if not SIG or not os.path.exists(HYPR_SOCK):
+        return
+
+    # Wait briefly for mpvpaper's IPC socket to come up
+    for _ in range(30):
+        if os.path.exists(MPV_SOCK):
+            break
+        if not mpvpaper_running():
+            return
+        time.sleep(0.1)
+
+    last_state = None
+    want = should_pause()
+    if set_mpv_pause(want):
+        last_state = want
+
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.connect(HYPR_SOCK)
+        buf = ""
+        while True:
+            chunk = s.recv(4096)
+            if not chunk:
+                break
+            buf += chunk.decode("utf-8", "ignore")
+            lines = buf.split("\n")
+            buf = lines.pop()
+            if not any(line.startswith(RELEVANT_EVENTS) for line in lines):
+                continue
+            if not mpvpaper_running():
+                break
+            want = should_pause()
+            if want != last_state:
+                if set_mpv_pause(want):
+                    last_state = want
+
+
+if __name__ == "__main__":
+    main()

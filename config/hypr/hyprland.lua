@@ -50,7 +50,8 @@ hl.on("hyprland.start", function()
         autologin:close()
         hl.exec_cmd("hyprlock --immediate-render")
     end
-    hl.exec_cmd(run .. "awww-daemon") -- restores the last wallpaper by itself
+    hl.exec_cmd(run .. "awww-daemon") -- restores the last static wallpaper by itself
+    hl.exec_cmd(bin .. "wallpaper --restore") -- restores active video wallpaper (mpvpaper) if any
     hl.exec_cmd(run .. "wl-paste --type text --watch cliphist store")  -- clipboard history (SUPER+C)
     hl.exec_cmd(run .. "wl-paste --type image --watch cliphist store")
 end)

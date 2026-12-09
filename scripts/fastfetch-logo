@@ -3,7 +3,7 @@
 # a 512x512 center crop with rounded corners, saved as PNG (kitty shows PNG directly).
 # Run by matugen (post_hook of the fastfetch template) on every wallpaper change.
 set -euo pipefail
-src=$(readlink -f "$HOME/.cache/wallpaper/current")
+src=$(readlink -f "$HOME/.cache/wallpaper/color-src" 2>/dev/null || readlink -f "$HOME/.cache/wallpaper/current")
 out="$HOME/.cache/wallpaper/fastfetch.png"
 r=56   # corner radius in px
 ffmpeg -loglevel error -y -i "$src" -frames:v 1 -vf "

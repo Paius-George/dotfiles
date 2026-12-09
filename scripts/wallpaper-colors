@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""wallpaper-colors - index ~/Pictures/Wallpapers for the Quickshell picker.
+"""wallpaper-colors - index ~/Pictures/Wallpapers (images & videos) for the Quickshell picker.
 
-Prints a JSON array: [{name, path, hex, bucket}], sorted by name.
+Prints a JSON array: [{name, path, thumb, video, hex, bucket}], sorted by name.
 The dominant color comes from matugen and is cached in
-~/.cache/wallpaper/colors.json (keyed by file name + mtime), so each image is
-only analyzed once (~0.5s). Buckets match the Serpantinum color filters.
+~/.cache/wallpaper/colors.json (keyed by file name + mtime), so each wallpaper is
+only analyzed once. Videos (.mp4/.webm/.mkv) get a cached first-frame thumbnail in
+~/.cache/wallpaper/thumbs/.
 """
 import colorsys
 import json
@@ -14,11 +15,29 @@ import sys
 
 WALL_DIR = os.path.expanduser("~/Pictures/Wallpapers")
 CACHE = os.path.expanduser("~/.cache/wallpaper/colors.json")
-EXTS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+THUMB_DIR = os.path.expanduser("~/.cache/wallpaper/thumbs")
+IMG_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+VID_EXTS = (".mp4", ".webm", ".mkv")
+EXTS = IMG_EXTS + VID_EXTS
 MATUGEN_FALLBACK = "#4285f4"  # what matugen returns when an image has no usable color
 
 
-def dominant_hex(path):
+def ensure_video_thumb(path: str, name: str, mtime: int) -> str:
+    os.makedirs(THUMB_DIR, exist_ok=True)
+    thumb = os.path.join(THUMB_DIR, f"{name}.{mtime}.jpg")
+    if os.path.exists(thumb):
+        return thumb
+    try:
+        subprocess.run(
+            ["ffmpeg", "-loglevel", "error", "-y", "-i", path, "-frames:v", "1", "-q:v", "3", thumb],
+            timeout=15, check=True,
+        )
+        return thumb
+    except Exception:
+        return ""
+
+
+def dominant_hex(path: str) -> str:
     try:
         out = subprocess.run(
             ["matugen", "image", path, "--prefer", "saturation", "--dry-run", "--json", "hex", "-q"],
@@ -29,7 +48,7 @@ def dominant_hex(path):
         return MATUGEN_FALLBACK
 
 
-def bucket(hex_color):
+def bucket(hex_color: str) -> str:
     if hex_color == MATUGEN_FALLBACK:
         return "Monochrome"
     r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
@@ -46,26 +65,53 @@ def bucket(hex_color):
     return "Pink"
 
 
-def main():
+def main() -> None:
     try:
         with open(CACHE) as f:
             cache = json.load(f)
     except Exception:
         cache = {}
 
-    items, fresh = [], {}
+    items, fresh, live_thumbs = [], {}, set()
     names = sorted(n for n in os.listdir(WALL_DIR) if n.lower().endswith(EXTS)) if os.path.isdir(WALL_DIR) else []
     for name in names:
         path = os.path.join(WALL_DIR, name)
-        key = f"{name}:{int(os.path.getmtime(path))}"
-        hex_color = cache.get(key) or dominant_hex(path)
+        mtime = int(os.path.getmtime(path))
+        key = f"{name}:{mtime}"
+        is_vid = name.lower().endswith(VID_EXTS)
+        if is_vid:
+            thumb = ensure_video_thumb(path, name, mtime)
+            if thumb:
+                live_thumbs.add(os.path.basename(thumb))
+            color_src = thumb or path
+        else:
+            thumb = path
+            color_src = path
+
+        hex_color = cache.get(key) or (dominant_hex(color_src) if color_src else MATUGEN_FALLBACK)
         fresh[key] = hex_color
-        items.append({"name": name, "path": path, "hex": hex_color, "bucket": bucket(hex_color)})
+        items.append({
+            "name": name,
+            "path": path,
+            "thumb": thumb,
+            "video": is_vid,
+            "hex": hex_color,
+            "bucket": bucket(hex_color),
+        })
 
     if fresh != cache:  # also drops entries for deleted/changed files
         os.makedirs(os.path.dirname(CACHE), exist_ok=True)
         with open(CACHE, "w") as f:
             json.dump(fresh, f)
+
+    # Prune old video thumbnails
+    if os.path.isdir(THUMB_DIR):
+        for fname in os.listdir(THUMB_DIR):
+            if fname not in live_thumbs:
+                try:
+                    os.remove(os.path.join(THUMB_DIR, fname))
+                except OSError:
+                    pass
 
     json.dump(items, sys.stdout)
 

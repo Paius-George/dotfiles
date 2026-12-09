@@ -1,22 +1,51 @@
 #!/usr/bin/env bash
-# wallpaper - set the wallpaper and recolor the system (matugen)
+# wallpaper - set a static or animated (.mp4/.webm/.mkv) wallpaper and recolor the system (matugen)
 #   wallpaper                -> visual picker (Quickshell), wofi fallback
-#   wallpaper <file>         -> set this file directly
+#   wallpaper <file>         -> set this file directly (image, gif, or video)
 #   wallpaper --random       -> a random one
 #   wallpaper --dark|--light -> switch color scheme mode on current wallpaper
 #   wallpaper --toggle-mode  -> toggle dark / light color scheme
 #   wallpaper --mode         -> print current mode ("dark" or "light")
+#   wallpaper --restore      -> restore active video wallpaper on login (static is restored by awww)
 set -euo pipefail
 
 DIR="$HOME/Pictures/Wallpapers"
-CURRENT="$HOME/.cache/wallpaper/current"   # symlink to the active wallpaper
-MODE_FILE="$HOME/.cache/wallpaper/mode"    # "dark" or "light"
-mkdir -p "$(dirname "$CURRENT")"
+CACHE_DIR="$HOME/.cache/wallpaper"
+CURRENT="$CACHE_DIR/current"       # symlink to the active wallpaper (image or video)
+COLOR_SRC="$CACHE_DIR/color-src"   # image used for matugen / hyprlock / fastfetch-logo
+VIDEO_FRAME="$CACHE_DIR/video-frame.jpg"
+MODE_FILE="$CACHE_DIR/mode"        # "dark" or "light"
+MPV_SOCK="${XDG_RUNTIME_DIR:-/tmp}/mpvpaper.sock"
+mkdir -p "$CACHE_DIR"
+
+is_video() {
+  case "${1,,}" in
+    *.mp4|*.webm|*.mkv) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 
 get_mode() {
   local m
   m=$(cat "$MODE_FILE" 2>/dev/null || echo dark)
   [[ $m == light ]] && echo light || echo dark
+}
+
+stop_video() {
+  pkill -f "^(/usr/bin/)?(python3 )?$HOME/.local/bin/wallpaper-pause-watch\$" 2>/dev/null || true
+  pkill -x mpvpaper 2>/dev/null || true
+  rm -f "$MPV_SOCK"
+}
+
+start_video() {
+  local vid="$1"
+  if ! command -v mpvpaper >/dev/null; then
+    notify-send -u critical "Video wallpaper unavailable" "Install mpvpaper: yay -S mpvpaper"
+    exit 1
+  fi
+  stop_video
+  setsid -f mpvpaper -o "hwdec=auto-safe loop no-audio input-ipc-server=$MPV_SOCK" ALL "$vid" >/dev/null 2>&1 </dev/null
+  setsid -f "$HOME/.local/bin/wallpaper-pause-watch" >/dev/null 2>&1 </dev/null
 }
 
 apply_colors() {
@@ -34,11 +63,22 @@ apply_colors() {
   fi
 }
 
-list() { find "$DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) | sort; }
+list() {
+  find "$DIR" -maxdepth 1 -type f \( \
+    -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \
+    -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' \
+  \) | sort
+}
 
 case "${1:-}" in
   --mode)
     get_mode
+    exit 0 ;;
+  --restore)
+    cur=$(readlink -f "$CURRENT" 2>/dev/null || true)
+    if [[ -f $cur ]] && is_video "$cur" && command -v mpvpaper >/dev/null; then
+      start_video "$cur"
+    fi
     exit 0 ;;
   --dark|--light|--toggle-mode)
     mode=$(get_mode)
@@ -48,10 +88,10 @@ case "${1:-}" in
       --toggle-mode) [[ $mode == dark ]] && mode=light || mode=dark ;;
     esac
     echo "$mode" > "$MODE_FILE"
-    img=$(readlink -f "$CURRENT" 2>/dev/null || true)
-    [[ -f $img ]] || { notify-send -u critical "Theme" "No active wallpaper found"; exit 1; }
-    apply_colors "$img" "$mode"
-    notify-send -u low -i "$img" "Theme" "Switched to ${mode} mode"
+    src=$(readlink -f "$COLOR_SRC" 2>/dev/null || readlink -f "$CURRENT" 2>/dev/null || true)
+    [[ -f $src ]] || { notify-send -u critical "Theme" "No active wallpaper found"; exit 1; }
+    apply_colors "$src" "$mode"
+    notify-send -u low -i "$src" "Theme" "Switched to ${mode} mode"
     exit 0 ;;
   "")
     # Visual picker (Quickshell); pressing again closes it. Fallback: wofi list
@@ -79,15 +119,27 @@ print(f"{px:.3f},{py:.3f}")
 ' 2>/dev/null || echo center)
 trans=$(printf '%s\n' grow outer wipe wave center | shuf -n1)
 pgrep -x awww-daemon >/dev/null || { uwsm app -- awww-daemon & sleep 0.5; }
-awww img "$img" --transition-type "$trans" --transition-pos "${pos:-center}" \
-     --transition-duration 1.2 --transition-fps 60
+
+if is_video "$img"; then
+  ffmpeg -loglevel error -y -i "$img" -frames:v 1 -q:v 2 "$VIDEO_FRAME"
+  awww img "$VIDEO_FRAME" --transition-type "$trans" --transition-pos "${pos:-center}" \
+       --transition-duration 0.8 --transition-fps 60
+  start_video "$img"
+  color_img="$VIDEO_FRAME"
+else
+  stop_video
+  awww img "$img" --transition-type "$trans" --transition-pos "${pos:-center}" \
+       --transition-duration 1.2 --transition-fps 60
+  color_img="$img"
+fi
 
 ln -sf "$img" "$CURRENT"
+ln -sf "$color_img" "$COLOR_SRC"
 
 # History for the picker's History filter (most recent first, unique, max 50)
-HIST="$HOME/.cache/wallpaper/history"
+HIST="$CACHE_DIR/history"
 { echo "$img"; grep -vxF "$img" "$HIST" 2>/dev/null || true; } | head -50 > "$HIST.tmp" && mv "$HIST.tmp" "$HIST"
 
-apply_colors "$img" "$(get_mode)"
+apply_colors "$color_img" "$(get_mode)"
 
-notify-send -u low -i "$img" "Wallpaper" "$(basename "$img")"
+notify-send -u low -i "$color_img" "Wallpaper" "$(basename "$img")"

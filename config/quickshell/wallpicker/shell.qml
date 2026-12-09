@@ -191,6 +191,8 @@ ShellRoot {
                 id: d
                 required property int index
                 required property string path
+                required property string thumb
+                required property bool video
                 required property string name
 
                 readonly property bool enlarged: index === view.currentIndex
@@ -256,13 +258,41 @@ ShellRoot {
                                 width: win.classicImageWidth
                                 height: win.classicImageHeight
                                 fillMode: Image.PreserveAspectCrop
-                                source: "file://" + d.path
+                                source: "file://" + (d.thumb || d.path)
                                 asynchronous: true
                                 sourceSize.width: Math.round(win.classicImageWidth)   // decode small = fast, low RAM
                                 sourceSize.height: Math.round(win.classicImageHeight)
                                 opacity: status === Image.Ready ? 1.0 : 0.0
                                 Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                                 transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -win.skew, 0, 0,  0, 1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1) }
+                            }
+                        }
+
+                        // Subtle LIVE badge on animated video wallpapers (.mp4/.webm/.mkv)
+                        Rectangle {
+                            visible: d.video
+                            anchors { right: parent.right; bottom: parent.bottom; margins: win.s(10) }
+                            width: liveRow.implicitWidth + win.s(14)
+                            height: win.s(24)
+                            radius: win.s(6)
+                            color: Qt.alpha(theme.base, 0.85)
+                            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -win.skew, 0, 0,  0, 1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1) }
+                            Row {
+                                id: liveRow
+                                anchors.centerIn: parent
+                                spacing: win.s(3)
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "play_arrow"
+                                    color: theme.primary
+                                    font { family: "Material Symbols Rounded"; pixelSize: win.s(14) }
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "LIVE"
+                                    color: theme.text
+                                    font { family: "JetBrainsMono Nerd Font"; pixelSize: win.s(10); bold: true }
+                                }
                             }
                         }
                     }
