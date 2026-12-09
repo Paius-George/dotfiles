@@ -52,8 +52,9 @@ def get_state() -> dict:
     # Power profile
     profile = run(["powerprofilesctl", "get"]) or "balanced"
 
-    # Dark / Light mode
+    # Dark / Light mode & Matugen palette scheme
     mode = run([os.path.join(BIN, "wallpaper"), "--mode"]) or "dark"
+    scheme = run([os.path.join(BIN, "wallpaper"), "--scheme"]) or "smart"
 
     # Volume (wpctl)
     vol_out = run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])
@@ -85,6 +86,7 @@ def get_state() -> dict:
         "dnd": dnd,
         "profile": profile,
         "themeMode": mode,
+        "scheme": scheme,
         "volume": max(0, min(100, volume)),
         "muted": muted,
         "brightness": max(0, min(100, brightness)),
@@ -110,6 +112,8 @@ def do_toggle(key: str) -> None:
         subprocess.run(["powerprofilesctl", "set", nxt], check=False)
     elif key == "theme":
         subprocess.run([os.path.join(BIN, "wallpaper"), "--toggle-mode"], check=False)
+    elif key == "scheme":
+        subprocess.run([os.path.join(BIN, "wallpaper"), "--cycle-scheme"], check=False)
     elif key == "mute":
         subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"], check=False)
     elif key == "opacity":

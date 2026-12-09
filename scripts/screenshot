@@ -18,10 +18,18 @@ for c in json.load(sys.stdin):
 }
 
 case "${1:-area}" in
-  area)   geom=$(slurp -d) || exit 0; grim -g "$geom" "$file" ;;
-  window) geom=$(windows | slurp -r) || exit 0; grim -g "$geom" "$file" ;;
-  screen) grim "$file" ;;
-  *) echo "usage: screenshot area|window|screen" >&2; exit 1 ;;
+  area)     geom=$(slurp -d) || exit 0; grim -g "$geom" "$file" ;;
+  window)   geom=$(windows | slurp -r) || exit 0; grim -g "$geom" "$file" ;;
+  screen)   grim "$file" ;;
+  annotate)
+    if ! command -v satty >/dev/null; then
+      notify-send -u critical "Annotator unavailable" "Run: sudo pacman -S satty"
+      exit 1
+    fi
+    geom=$(slurp -d) || exit 0
+    grim -g "$geom" - | satty --filename - --output-filename "$file" --copy-command wl-copy --early-exit
+    exit 0 ;;
+  *) echo "usage: screenshot area|window|screen|annotate" >&2; exit 1 ;;
 esac
 
 wl-copy < "$file"

@@ -17,7 +17,7 @@ ShellRoot {
         property var st: ({
             wifi: false, wifiName: "", bt: false, btDevices: 0,
             nightlight: false, dnd: false, profile: "balanced",
-            themeMode: "dark", volume: 50, muted: false, brightness: 50, opacity: 100
+            themeMode: "dark", scheme: "smart", volume: 50, muted: false, brightness: 50, opacity: 100
         })
 
         function applyState(raw) {
@@ -90,11 +90,44 @@ ShellRoot {
         Item {
             id: header
             width: parent.width; height: 28
-            Text {
+            Row {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Control Center"
-                color: pop.theme.text
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true }
+                spacing: 8
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Control Center"
+                    color: pop.theme.text
+                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true }
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: schemeRow.implicitWidth + 14; height: 22; radius: 8
+                    color: schemeMa.containsMouse ? pop.theme.containerHigh : Qt.alpha(pop.theme.primary, 0.14)
+                    Row {
+                        id: schemeRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "palette"
+                            color: pop.theme.primary
+                            font { family: "Material Symbols Rounded"; pixelSize: 13 }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: pop.st.scheme || "smart"
+                            color: pop.theme.primary
+                            font { family: "JetBrainsMono Nerd Font"; pixelSize: 10; bold: true }
+                        }
+                    }
+                    MouseArea {
+                        id: schemeMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: pop.runCmd(["toggle", "scheme"])
+                    }
+                }
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }

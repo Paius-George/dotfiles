@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""windows-list - list/focus/close Hyprland windows for popups/windows.qml."""
+import json
+import os
+import subprocess
+import sys
+
+KANJI = {1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "七", 8: "八", 9: "九", 10: "十"}
+APPS_CACHE = os.path.expanduser("~/.cache/launcher/apps.json")
+ICON_FALLBACKS = {
+    "zen": "/usr/share/icons/Papirus-Dark/48x48/apps/zen-browser.svg",
+    "kitty": "/usr/share/icons/Papirus-Dark/48x48/apps/kitty.svg",
+    "tui-float": "/usr/share/icons/Papirus-Dark/48x48/apps/utilities-terminal.svg",
+    "thunar": "/usr/share/icons/Papirus-Dark/48x48/apps/org.xfce.thunar.svg",
+    "mpv": "/usr/share/icons/Papirus-Dark/48x48/apps/mpv.svg",
+    "virt-manager": "/usr/share/icons/Papirus-Dark/48x48/apps/virt-manager.svg",
+}
+
+
+def load_icon_map() -> dict[str, str]:
+    m: dict[str, str] = {}
+    for k, p in ICON_FALLBACKS.items():
+        if os.path.isfile(p):
+            m[k] = p
+    try:
+        apps = json.load(open(APPS_CACHE, encoding="utf-8")).get("apps", [])
+        for a in apps:
+            ico = a.get("icon", "")
+            if not ico:
+                continue
+            stem = a.get("id", "").lower().removesuffix(".desktop")
+            name = a.get("name", "").lower()
+            if stem and stem not in m:
+                m[stem] = ico
+            if name and name not in m:
+                m[name] = ico
+    except Exception:
+        pass
+    return m
+
+
+def find_icon(cls: str, icons: dict[str, str]) -> str:
+    c = cls.lower()
+    if c in icons:
+        return icons[c]
+    for k, v in icons.items():
+        if c and (c in k or k in c):
+            return v
+    return ""
+
+
+def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--focus":
+        addr = sys.argv[2]
+        subprocess.run(["hyprctl", "dispatch", f'hl.dsp.focus({{ window = "address:{addr}" }})'],
+                       stdout=subprocess.DEVNULL, check=False)
+        return
+    if len(sys.argv) == 3 and sys.argv[1] == "--close":
+        addr = sys.argv[2]
+        subprocess.run(["hyprctl", "dispatch", f'hl.dsp.window.close({{ window = "address:{addr}" }})'],
+                       stdout=subprocess.DEVNULL, check=False)
+        return
+
+    try:
+        clients = json.loads(subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=2))
+    except Exception:
+        json.dump([], sys.stdout)
+        return
+
+    try:
+        active_addr = json.loads(subprocess.check_output(["hyprctl", "activewindow", "-j"], text=True, timeout=2)).get("address", "")
+    except Exception:
+        active_addr = ""
+
+    icons = load_icon_map()
+    out = []
+    for c in clients:
+        if not c.get("mapped", True):
+            continue
+        cls = c.get("class") or c.get("initialClass") or "window"
+        title = c.get("title") or cls
+        ws = c.get("workspace", {})
+        ws_id = ws.get("id", 0)
+        ws_name = ws.get("name", "")
+        if str(ws_name).startswith("special:"):
+            ws_label = "S"
+        else:
+            ws_label = KANJI.get(ws_id, str(ws_id))
+        addr = c.get("address", "")
+        out.append({
+            "address": addr,
+            "cls": cls,
+            "title": title,
+            "ws": ws_label,
+            "wsId": ws_id,
+            "active": addr == active_addr,
+            "floating": bool(c.get("floating", False)),
+            "focusId": c.get("focusHistoryID", 999),
+            "icon": find_icon(cls, icons),
+            "search": f"{title} {cls} {ws_id} {ws_label}".lower(),
+        })
+
+    out.sort(key=lambda w: w["focusId"])
+    json.dump(out, sys.stdout, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()

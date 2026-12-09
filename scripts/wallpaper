@@ -6,6 +6,8 @@
 #   wallpaper --dark|--light -> switch color scheme mode on current wallpaper
 #   wallpaper --toggle-mode  -> toggle dark / light color scheme
 #   wallpaper --mode         -> print current mode ("dark" or "light")
+#   wallpaper --scheme [X]   -> print or set matugen scheme (smart|vibrant|tonal-spot|expressive|monochrome)
+#   wallpaper --cycle-scheme -> cycle matugen palette scheme on current wallpaper
 #   wallpaper --restore      -> restore active video wallpaper on login (static is restored by awww)
 set -euo pipefail
 
@@ -15,6 +17,7 @@ CURRENT="$CACHE_DIR/current"       # symlink to the active wallpaper (image or v
 COLOR_SRC="$CACHE_DIR/color-src"   # image used for matugen / hyprlock / fastfetch-logo
 VIDEO_FRAME="$CACHE_DIR/video-frame.jpg"
 MODE_FILE="$CACHE_DIR/mode"        # "dark" or "light"
+SCHEME_FILE="$CACHE_DIR/scheme"    # smart | vibrant | tonal-spot | expressive | monochrome
 MPV_SOCK="${XDG_RUNTIME_DIR:-/tmp}/mpvpaper.sock"
 mkdir -p "$CACHE_DIR"
 
@@ -29,6 +32,15 @@ get_mode() {
   local m
   m=$(cat "$MODE_FILE" 2>/dev/null || echo dark)
   [[ $m == light ]] && echo light || echo dark
+}
+
+get_scheme() {
+  local s
+  s=$(cat "$SCHEME_FILE" 2>/dev/null || echo smart)
+  case "$s" in
+    smart|vibrant|tonal-spot|expressive|monochrome) echo "$s" ;;
+    *) echo smart ;;
+  esac
 }
 
 stop_video() {
@@ -49,9 +61,10 @@ start_video() {
 }
 
 apply_colors() {
-  local img="$1" mode="$2"
-  # Colors: scheme-smart = palette from the image, or monochrome if it is black & white
-  matugen image "$img" -m "$mode" -t scheme-smart --prefer saturation -q
+  local img="$1" mode="$2" scheme
+  scheme=$(get_scheme)
+  # Colors: scheme-<name> from active wallpaper (default: scheme-smart)
+  matugen image "$img" -m "$mode" -t "scheme-${scheme}" --prefer saturation -q
   if command -v gsettings >/dev/null; then
     if [[ $mode == light ]]; then
       gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
@@ -73,6 +86,36 @@ list() {
 case "${1:-}" in
   --mode)
     get_mode
+    exit 0 ;;
+  --scheme)
+    if [[ -z ${2:-} ]]; then
+      get_scheme
+      exit 0
+    fi
+    case "$2" in
+      smart|vibrant|tonal-spot|expressive|monochrome) echo "$2" > "$SCHEME_FILE" ;;
+      *) echo "valid schemes: smart vibrant tonal-spot expressive monochrome" >&2; exit 1 ;;
+    esac
+    src=$(readlink -f "$COLOR_SRC" 2>/dev/null || readlink -f "$CURRENT" 2>/dev/null || true)
+    [[ -f $src ]] || { notify-send -u critical "Palette" "No active wallpaper found"; exit 1; }
+    apply_colors "$src" "$(get_mode)"
+    notify-send -u low -i "$src" "Palette" "Switched to $2"
+    exit 0 ;;
+  --cycle-scheme)
+    cur=$(get_scheme)
+    order=(smart vibrant tonal-spot expressive monochrome)
+    next="smart"
+    for i in "${!order[@]}"; do
+      if [[ ${order[$i]} == "$cur" ]]; then
+        next="${order[$(( (i + 1) % ${#order[@]} ))]}"
+        break
+      fi
+    done
+    echo "$next" > "$SCHEME_FILE"
+    src=$(readlink -f "$COLOR_SRC" 2>/dev/null || readlink -f "$CURRENT" 2>/dev/null || true)
+    [[ -f $src ]] || { notify-send -u critical "Palette" "No active wallpaper found"; exit 1; }
+    apply_colors "$src" "$(get_mode)"
+    notify-send -u low -i "$src" "Palette" "Switched to $next"
     exit 0 ;;
   --restore)
     cur=$(readlink -f "$CURRENT" 2>/dev/null || true)

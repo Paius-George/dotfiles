@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# qt-theme-sync - ensure qt6ct and qt5ct configs point to matugen's generated color scheme
+set -euo pipefail
+
+for qt in qt6ct qt5ct; do
+  dir="$HOME/.config/$qt"
+  conf="$dir/$qt.conf"
+  scheme="$dir/colors/matugen.conf"
+  mkdir -p "$dir/colors"
+  [[ -f $scheme ]] || continue
+  cat > "$conf" <<EOF
+[Appearance]
+color_scheme_path=$scheme
+custom_palette=true
+icon_theme=Papirus-Dark
+standard_dialogs=xdgdesktopportal
+style=Fusion
+
+[Fonts]
+fixed="JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+general="Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+EOF
+done

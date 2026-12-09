@@ -1,4 +1,5 @@
 bibata-cursor-theme-bin
+mpvpaper
 python-pywalfox
 waybar-module-pacman-updates-git
 yay-bin

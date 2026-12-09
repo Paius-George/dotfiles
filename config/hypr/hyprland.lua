@@ -152,7 +152,7 @@ end
 hl.layer_rule({ name = "wallpicker", match = { namespace = "^wallpicker$" }, no_anim = true })
 hl.layer_rule({ name = "osd",        match = { namespace = "^osd" },         no_anim = true }) -- osd + osd-trigger
 hl.layer_rule({ name = "musicpop",   match = { namespace = "^musicpop$" },   no_anim = true })
-hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control)$" }, no_anim = true, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad)$" }, no_anim = true, blur = true, ignore_alpha = 0.2 })
 
 ------------------------------------------------------------
 -- Input
@@ -212,6 +212,8 @@ hl.bind(mod .. " + G",         hl.dsp.exec_cmd(bin .. "opacity toggle"))        
 hl.bind(mod .. " + ALT + up",  hl.dsp.exec_cmd(bin .. "opacity up"))              -- increase window opacity (+5%)
 hl.bind(mod .. " + ALT + down",hl.dsp.exec_cmd(bin .. "opacity down"))            -- decrease window opacity (-5%)
 hl.bind(mod .. " + M",         hl.dsp.exec_cmd(bin .. "musicpop"))                -- music popup with lyrics
+hl.bind(mod .. " + Tab",       hl.dsp.exec_cmd(bin .. "popup windows"))           -- window switcher across workspaces
+hl.bind(mod .. " + apostrophe",hl.dsp.exec_cmd(bin .. "popup notepad"))           -- quick auto-saved notepad
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(bin .. "popup control"))           -- quick settings control center
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd(bin .. "popup clipboard"))         -- clipboard history
 hl.bind(mod .. " + period",    hl.dsp.exec_cmd(bin .. "popup emoji"))             -- emoji picker
@@ -274,8 +276,16 @@ hl.window_rule({
 -- Keep media players, VM, and image editors opaque even in Glass mode
 hl.window_rule({
     name    = "opaque-apps",
-    match   = { class = "^(mpv|virt-manager|imv|feh|gimp|krita|inkscape)$" },
+    match   = { class = "^(mpv|virt-manager|imv|feh|gimp|krita|inkscape|com\\.gabm\\.satty)$" },
     opacity = "1.0 override",
+})
+
+-- Screenshot annotator (satty): floating and centered
+hl.window_rule({
+    name   = "satty-float",
+    match  = { class = "^com\\.gabm\\.satty$" },
+    float  = true,
+    center = true,
 })
 
 -- Ignore apps asking to maximize themselves

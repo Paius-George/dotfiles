@@ -89,3 +89,14 @@ post_hook   = "~/.local/bin/zen-theme-sync || true"
 input_path  = "~/.config/matugen/templates/zen-userContent.css"
 output_path = "~/.cache/matugen/zen-userContent.css"
 post_hook   = "~/.local/bin/zen-theme-sync || true"
+
+# Qt5 / Qt6 theming via qt5ct / qt6ct
+[templates.qt6ct]
+input_path  = "~/.config/matugen/templates/qtct-colors.conf"
+output_path = "~/.config/qt6ct/colors/matugen.conf"
+post_hook   = "~/.local/bin/qt-theme-sync || true"
+
+[templates.qt5ct]
+input_path  = "~/.config/matugen/templates/qtct-colors.conf"
+output_path = "~/.config/qt5ct/colors/matugen.conf"
+post_hook   = "~/.local/bin/qt-theme-sync || true"

@@ -11,6 +11,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 
@@ -40,6 +41,25 @@ ShellRoot {
         interval: 250; repeat: true
         running: root.playing
         onTriggered: root.player.positionChanged()
+    }
+
+    // ---- live audio visualizer (cava, runs ONLY while musicpop is open & playing) ----
+    property var cavaBars: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    property bool cavaReady: false
+
+    Process {
+        id: cavaProc
+        running: root.playing
+        command: ["sh", "-c", "command -v cava >/dev/null || exit 0; cfg=\"${XDG_RUNTIME_DIR:-/tmp}/musicpop-cava.conf\"; printf '[general]\\nframerate=30\\nbars=28\\n[input]\\nmethod=pipewire\\n[output]\\nmethod=raw\\nraw_target=/dev/stdout\\ndata_format=ascii\\nascii_max_range=100\\n' > \"$cfg\"; exec cava -p \"$cfg\""]
+        stdout: SplitParser {
+            onRead: (line) => {
+                const parts = line.trim().split(";").filter(p => p.length > 0);
+                if (parts.length < 28) return;
+                root.cavaReady = true;
+                root.cavaBars = parts.slice(0, 28).map(v => Math.max(0, Math.min(100, parseInt(v, 10) || 0)));
+            }
+        }
+        onExited: root.cavaBars = root.cavaBars.map(() => 0)
     }
 
     function fmt(s) {
@@ -380,6 +400,33 @@ ShellRoot {
                             CtrlButton { icon: "skip_previous"; enabled: root.player?.canGoPrevious ?? false; onClicked: root.player.previous() }
                             CtrlButton { icon: root.playing ? "pause" : "play_arrow"; big: true; onClicked: root.player.togglePlaying() }
                             CtrlButton { icon: "skip_next"; enabled: root.player?.canGoNext ?? false; onClicked: root.player.next() }
+                        }
+                    }
+                }
+
+                // ---- live cava equalizer bars (auto-hidden if cava isn't installed) ----
+                Item {
+                    visible: !!root.player && root.cavaReady
+                    width: parent.width
+                    height: 34
+
+                    Row {
+                        anchors.fill: parent
+                        spacing: 4
+                        Repeater {
+                            model: 28
+                            Item {
+                                required property int index
+                                width: (parent.width - 27 * 4) / 28
+                                height: parent.height
+                                Rectangle {
+                                    anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+                                    height: Math.max(4, parent.height * ((root.cavaBars[index] ?? 0) / 100))
+                                    radius: width / 2
+                                    color: Qt.alpha(theme.primary, 0.35 + 0.65 * ((root.cavaBars[index] ?? 0) / 100))
+                                    Behavior on height { NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                                }
+                            }
                         }
                     }
                 }

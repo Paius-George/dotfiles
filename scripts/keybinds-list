@@ -34,6 +34,7 @@ KEY_LABELS = {
     "Escape": "Esc",
     "period": ".",
     "slash": "/",
+    "apostrophe": "'",
     "mouse:272": "Left Click",
     "mouse:273": "Right Click",
     "XF86AudioRaiseVolume": "Vol +",

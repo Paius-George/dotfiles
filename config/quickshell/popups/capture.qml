@@ -1,7 +1,7 @@
 //@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
 // Capture menu, after Serpantinum's screenshot overlay: screenshots
-// (area / window / screen / 3s delay), screen recording, OCR and color picker.
-// Arrows + Enter, the number keys 1-8, or click.
+// (area / window / screen / annotate / 3s delay), screen recording, OCR and color picker.
+// Arrows + Enter, the number keys 1-9, or click.
 
 import QtQuick
 import Quickshell
@@ -11,7 +11,7 @@ ShellRoot {
     Popup {
         id: pop
         name: "capture"
-        cardWidth: 4 * 114 + 3 * 10 + 40
+        cardWidth: 3 * 118 + 2 * 10 + 40
 
         property int current: 0
         property bool recording: false
@@ -20,14 +20,15 @@ ShellRoot {
         readonly property var actions: recording ? [
             { section: "Recording", icon: "stop_circle", label: "Stop", cmd: bin + "record stop", danger: true }
         ] : [
-            { section: "Screenshot", icon: "crop",            label: "Area",     cmd: bin + "screenshot area" },
-            { section: "Screenshot", icon: "web_asset",       label: "Window",   cmd: bin + "screenshot window" },
-            { section: "Screenshot", icon: "fullscreen",      label: "Screen",   cmd: bin + "screenshot screen" },
-            { section: "Screenshot", icon: "timer",           label: "Delay 3s", cmd: "sleep 3 && " + bin + "screenshot screen" },
-            { section: "Record",     icon: "videocam",        label: "Area",     cmd: bin + "record area" },
-            { section: "Record",     icon: "desktop_windows", label: "Screen",   cmd: bin + "record screen" },
-            { section: "Tools",      icon: "document_scanner",label: "OCR Text", cmd: bin + "ocr" },
-            { section: "Tools",      icon: "colorize",        label: "Color",    cmd: bin + "colorpick" }
+            { section: "Screenshot", icon: "crop",             label: "Area",     cmd: bin + "screenshot area" },
+            { section: "Screenshot", icon: "web_asset",        label: "Window",   cmd: bin + "screenshot window" },
+            { section: "Screenshot", icon: "fullscreen",       label: "Screen",   cmd: bin + "screenshot screen" },
+            { section: "Screenshot", icon: "draw",             label: "Annotate", cmd: bin + "screenshot annotate" },
+            { section: "Screenshot", icon: "timer",            label: "Delay 3s", cmd: "sleep 3 && " + bin + "screenshot screen" },
+            { section: "Tools",      icon: "document_scanner", label: "OCR Text", cmd: bin + "ocr" },
+            { section: "Record",     icon: "videocam",         label: "Area",     cmd: bin + "record area" },
+            { section: "Record",     icon: "desktop_windows",  label: "Screen",   cmd: bin + "record screen" },
+            { section: "Tools",      icon: "colorize",         label: "Color",    cmd: bin + "colorpick" }
         ]
 
         Process {
@@ -42,8 +43,8 @@ ShellRoot {
                 const n = pop.actions.length;
                 if (e.key === Qt.Key_Right || e.key === Qt.Key_Tab) pop.current = (pop.current + 1) % n;
                 else if (e.key === Qt.Key_Left || e.key === Qt.Key_Backtab) pop.current = (pop.current + n - 1) % n;
-                else if (e.key === Qt.Key_Down) pop.current = Math.min(n - 1, pop.current + 4);
-                else if (e.key === Qt.Key_Up) pop.current = Math.max(0, pop.current - 4);
+                else if (e.key === Qt.Key_Down) pop.current = Math.min(n - 1, pop.current + 3);
+                else if (e.key === Qt.Key_Up) pop.current = Math.max(0, pop.current - 3);
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) pop.runAfterClose(pop.actions[pop.current].cmd);
                 else if (e.key >= Qt.Key_1 && e.key < Qt.Key_1 + n) pop.runAfterClose(pop.actions[e.key - Qt.Key_1].cmd);
                 else return;
@@ -61,7 +62,7 @@ ShellRoot {
         Grid {
             id: grid
             y: title.height + 16
-            columns: 4
+            columns: 3
             spacing: 10
 
             Repeater {
@@ -73,7 +74,7 @@ ShellRoot {
                     readonly property bool sel: index === pop.current
                     readonly property color fg: sel ? (modelData.danger ? pop.theme.errorText : pop.theme.primaryText) : pop.theme.text
 
-                    width: 114; height: 92
+                    width: 118; height: 92
                     radius: 16
                     color: sel ? (modelData.danger ? pop.theme.error : pop.theme.primary) : pop.theme.container
                     scale: ma.pressed ? 0.94 : (sel ? 1.03 : 1)
@@ -123,7 +124,7 @@ ShellRoot {
             y: grid.y + grid.height + 14
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "1-8 or click  ·  Esc to cancel"
+            text: "1-9 or click  ·  Esc to cancel"
             color: Qt.alpha(pop.theme.subtext, 0.7)
             font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
         }
