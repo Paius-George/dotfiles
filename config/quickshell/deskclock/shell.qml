@@ -22,7 +22,7 @@ ShellRoot {
     property string dateStr: Qt.formatDateTime(new Date(), "dddd, dd MMMM")
 
     Timer {
-        interval: 1000
+        interval: 15000
         repeat: true
         running: true
         onTriggered: {

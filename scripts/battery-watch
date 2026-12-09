@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# battery-watch - low/critical battery notifications (useful when fullscreen hides Waybar).
+# battery-watch - low/critical battery alerts + automatic AC/battery power-profile switching.
 # Triggered every 2 minutes by battery-watch.timer; exits immediately (zero background RAM).
 set -euo pipefail
 
@@ -9,7 +9,24 @@ bat="/sys/class/power_supply/BAT0"
 
 cap=$(<"$bat/capacity")
 status=$(<"$bat/status")
-state_file="${XDG_RUNTIME_DIR:-/tmp}/battery-watch.state"
+run_dir="${XDG_RUNTIME_DIR:-/tmp}"
+state_file="$run_dir/battery-watch.state"
+ac_file="$run_dir/battery-watch.ac"
+
+# Auto-switch power profile ONLY when AC/Battery state transitions (respects manual overrides)
+cur_src=$([[ $status == Discharging ]] && echo BAT || echo AC)
+prev_src=$(cat "$ac_file" 2>/dev/null || echo "")
+if [[ $cur_src != "$prev_src" ]]; then
+  echo "$cur_src" > "$ac_file"
+  if [[ -n $prev_src ]] && command -v powerprofilesctl >/dev/null; then
+    if [[ $cur_src == BAT ]]; then
+      powerprofilesctl set power-saver 2>/dev/null || true
+    else
+      powerprofilesctl set balanced 2>/dev/null || true
+    fi
+  fi
+fi
+
 prev=$(cat "$state_file" 2>/dev/null || echo ok)
 
 if [[ $status != Discharging || $cap -gt 20 ]]; then
