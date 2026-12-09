@@ -222,10 +222,6 @@ hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { lock
 ------------------------------------------------------------
 -- Window rules
 ------------------------------------------------------------
--- Smart gaps: a single tiled window fills the screen cleanly without gaps/border
-hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0, no_border = true, no_rounding = true })
-hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0, no_border = true, no_rounding = true })
-
 -- Ignore apps asking to maximize themselves
 hl.window_rule({
     name  = "suppress-maximize",
