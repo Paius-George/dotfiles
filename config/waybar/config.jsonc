@@ -45,9 +45,9 @@
 
   "custom/arch": {
     "format": "",
-    "on-click": "wofi --show drun --define=drun-launch=true",
-    "on-click-right": "uwsm app -- kitty",
-    "tooltip-format": "Apps (SUPER + D)\nRight click: terminal"
+    "on-click": "~/.local/bin/popup launcher",
+    "on-click-right": "~/.local/bin/popup control",
+    "tooltip-format": "Apps (SUPER + D)\nRight click: Control Center (SUPER + A)"
   },
 
   "hyprland/workspaces": {

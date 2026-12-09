@@ -1,17 +1,58 @@
 #!/usr/bin/env bash
 # wallpaper - set the wallpaper and recolor the system (matugen)
-#   wallpaper            -> visual picker (Quickshell), wofi fallback
-#   wallpaper <fisier>   -> set this file directly
-#   wallpaper --random   -> a random one
+#   wallpaper                -> visual picker (Quickshell), wofi fallback
+#   wallpaper <file>         -> set this file directly
+#   wallpaper --random       -> a random one
+#   wallpaper --dark|--light -> switch color scheme mode on current wallpaper
+#   wallpaper --toggle-mode  -> toggle dark / light color scheme
+#   wallpaper --mode         -> print current mode ("dark" or "light")
 set -euo pipefail
 
 DIR="$HOME/Pictures/Wallpapers"
 CURRENT="$HOME/.cache/wallpaper/current"   # symlink to the active wallpaper
+MODE_FILE="$HOME/.cache/wallpaper/mode"    # "dark" or "light"
 mkdir -p "$(dirname "$CURRENT")"
+
+get_mode() {
+  local m
+  m=$(cat "$MODE_FILE" 2>/dev/null || echo dark)
+  [[ $m == light ]] && echo light || echo dark
+}
+
+apply_colors() {
+  local img="$1" mode="$2"
+  # Colors: scheme-smart = palette from the image, or monochrome if it is black & white
+  matugen image "$img" -m "$mode" -t scheme-smart --prefer saturation -q
+  if command -v gsettings >/dev/null; then
+    if [[ $mode == light ]]; then
+      gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
+      gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' 2>/dev/null || true
+    else
+      gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+      gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
+    fi
+  fi
+}
 
 list() { find "$DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) | sort; }
 
 case "${1:-}" in
+  --mode)
+    get_mode
+    exit 0 ;;
+  --dark|--light|--toggle-mode)
+    mode=$(get_mode)
+    case "$1" in
+      --dark)        mode=dark ;;
+      --light)       mode=light ;;
+      --toggle-mode) [[ $mode == dark ]] && mode=light || mode=dark ;;
+    esac
+    echo "$mode" > "$MODE_FILE"
+    img=$(readlink -f "$CURRENT" 2>/dev/null || true)
+    [[ -f $img ]] || { notify-send -u critical "Theme" "No active wallpaper found"; exit 1; }
+    apply_colors "$img" "$mode"
+    notify-send -u low -i "$img" "Theme" "Switched to ${mode} mode"
+    exit 0 ;;
   "")
     # Visual picker (Quickshell); pressing again closes it. Fallback: wofi list
     if command -v qs >/dev/null; then
@@ -47,7 +88,6 @@ ln -sf "$img" "$CURRENT"
 HIST="$HOME/.cache/wallpaper/history"
 { echo "$img"; grep -vxF "$img" "$HIST" 2>/dev/null || true; } | head -50 > "$HIST.tmp" && mv "$HIST.tmp" "$HIST"
 
-# Colors: scheme-smart = palette from the image, or monochrome if it is black & white
-matugen image "$img" -t scheme-smart --prefer saturation -q
+apply_colors "$img" "$(get_mode)"
 
 notify-send -u low -i "$img" "Wallpaper" "$(basename "$img")"

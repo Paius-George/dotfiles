@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# ocr - capture a screen region with grim+slurp, extract text via tesseract, copy to clipboard
+set -euo pipefail
+
+if ! command -v tesseract >/dev/null; then
+  notify-send -u critical "OCR unavailable" "Run: sudo pacman -S tesseract tesseract-data-eng tesseract-data-ron"
+  exit 1
+fi
+
+avail=$(tesseract --list-langs 2>/dev/null | tail -n +2 || true)
+langs=""
+for l in eng ron; do
+  if grep -qx "$l" <<< "$avail"; then
+    langs="${langs:+$langs+}$l"
+  fi
+done
+
+geom=$(slurp -d) || exit 0
+args=(stdin stdout --psm 6)
+[[ -n $langs ]] && args+=(-l "$langs")
+
+text=$(grim -g "$geom" - | tesseract "${args[@]}" 2>/dev/null | sed -e 's/[[:space:]]*$//' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+
+if [[ -z $text ]]; then
+  notify-send -u low "OCR" "No text detected"
+  exit 0
+fi
+
+printf '%s' "$text" | wl-copy
+preview=$(printf '%s' "$text" | tr '\n' ' ' | cut -c1-120)
+notify-send -u low "OCR copied to clipboard" "$preview"

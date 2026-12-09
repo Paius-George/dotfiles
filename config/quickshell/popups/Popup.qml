@@ -1,5 +1,5 @@
 // Shared frame for the on-demand popups in this folder (clipboard, power,
-// calendar, capture, emoji, keybinds). Each popup is its own `qs -p <file>.qml` process
+// calendar, capture, emoji, keybinds, launcher, control). Each popup is its own `qs -p <file>.qml` process
 // that exits when closed, so nothing stays in RAM.
 //
 // Fullscreen transparent layer: clicking outside the card or pressing Esc closes it.

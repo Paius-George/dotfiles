@@ -9,7 +9,7 @@ CFG = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.config/hypr/h
 
 FALLBACK_DESC = {
     "terminal": "Open terminal (kitty)",
-    "menu": "App launcher (wofi)",
+    "menu": "App launcher (Quickshell)",
     "window.close": "Close active window",
     "window.fullscreen": "Toggle fullscreen",
     "window.float": "Toggle floating window",
@@ -148,7 +148,9 @@ def main() -> None:
     if "grp:alt_shift_toggle" in text:
         items.append({"cat": "Input", "keys": "Alt + Shift", "desc": "Switch keyboard layout (US / RO)"})
     if 'action = "workspace"' in text:
-        items.append({"cat": "Input", "keys": "3-finger swipe", "desc": "Switch workspace on touchpad"})
+        items.append({"cat": "Input", "keys": "3-finger swipe ←/→", "desc": "Switch workspace on touchpad"})
+    if 'action = "special"' in text:
+        items.append({"cat": "Input", "keys": "3-finger swipe ↑", "desc": "Toggle scratchpad on touchpad"})
 
     json.dump(items, sys.stdout, ensure_ascii=False)
 

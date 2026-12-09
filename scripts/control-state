@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""control-state - read and mutate Quick Settings state for popups/control.qml.
+
+Usage:
+  control-state                          -> print JSON state
+  control-state toggle <key>             -> wifi|bt|nightlight|dnd|profile|theme|mute
+  control-state set volume|brightness N  -> set percentage (0-100)
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+BIN = os.path.expanduser("~/.local/bin")
+
+
+def run(cmd: list[str], timeout: float = 3.0) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout.strip()
+    except Exception:
+        return ""
+
+
+def get_state() -> dict:
+    # Wi-Fi (con show --active is instant and never triggers a Wi-Fi scan)
+    wifi_radio = run(["nmcli", "radio", "wifi"]) == "enabled"
+    wifi_name = ""
+    if wifi_radio:
+        if os.environ.get("CONTROL_HIDE_SSID") == "1":
+            wifi_name = "Connected"
+        else:
+            for line in run(["nmcli", "-t", "-f", "TYPE,NAME", "con", "show", "--active"]).splitlines():
+                if line.startswith("802-11-wireless:"):
+                    wifi_name = line.split(":", 1)[1]
+                    break
+
+    # Bluetooth
+    bt_info = run(["bluetoothctl", "show"])
+    bt_on = "Powered: yes" in bt_info
+    bt_connected = 0
+    if bt_on:
+        devs = run(["bluetoothctl", "devices", "Connected"])
+        bt_connected = len([l for l in devs.splitlines() if l.startswith("Device ")])
+
+    # Night light
+    nl_on = subprocess.run(["pgrep", "-x", "hyprsunset"], stdout=subprocess.DEVNULL).returncode == 0
+
+    # Do Not Disturb (dunst)
+    dnd = run(["dunstctl", "is-paused"]).lower() == "true"
+
+    # Power profile
+    profile = run(["powerprofilesctl", "get"]) or "balanced"
+
+    # Dark / Light mode
+    mode = run([os.path.join(BIN, "wallpaper"), "--mode"]) or "dark"
+
+    # Volume (wpctl)
+    vol_out = run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])
+    m = re.search(r"([\d.]+)", vol_out)
+    volume = round(float(m.group(1)) * 100) if m else 0
+    muted = "[MUTED]" in vol_out
+
+    # Brightness (brightnessctl)
+    cur_b = run(["brightnessctl", "get"])
+    max_b = run(["brightnessctl", "max"])
+    try:
+        brightness = round(int(cur_b) * 100 / max(1, int(max_b)))
+    except ValueError:
+        brightness = 0
+
+    return {
+        "wifi": wifi_radio,
+        "wifiName": wifi_name,
+        "bt": bt_on,
+        "btDevices": bt_connected,
+        "nightlight": nl_on,
+        "dnd": dnd,
+        "profile": profile,
+        "themeMode": mode,
+        "volume": max(0, min(100, volume)),
+        "muted": muted,
+        "brightness": max(0, min(100, brightness)),
+    }
+
+
+def do_toggle(key: str) -> None:
+    if key == "wifi":
+        cur = run(["nmcli", "radio", "wifi"]) == "enabled"
+        subprocess.run(["nmcli", "radio", "wifi", "off" if cur else "on"], check=False)
+    elif key == "bt":
+        cur = "Powered: yes" in run(["bluetoothctl", "show"])
+        subprocess.run(["bluetoothctl", "power", "off" if cur else "on"], stdout=subprocess.DEVNULL, check=False)
+    elif key == "nightlight":
+        subprocess.run([os.path.join(BIN, "nightlight"), "toggle"], check=False)
+    elif key == "dnd":
+        subprocess.run(["dunstctl", "set-paused", "toggle"], check=False)
+    elif key == "profile":
+        order = ["power-saver", "balanced", "performance"]
+        cur = run(["powerprofilesctl", "get"])
+        nxt = order[(order.index(cur) + 1) % len(order)] if cur in order else "balanced"
+        subprocess.run(["powerprofilesctl", "set", nxt], check=False)
+    elif key == "theme":
+        subprocess.run([os.path.join(BIN, "wallpaper"), "--toggle-mode"], check=False)
+    elif key == "mute":
+        subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"], check=False)
+
+
+def do_set(key: str, val_str: str) -> None:
+    try:
+        val = max(0, min(100, int(round(float(val_str)))))
+    except ValueError:
+        return
+    if key == "volume":
+        subprocess.run(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", f"{val}%"], check=False)
+    elif key == "brightness":
+        val = max(2, val)
+        subprocess.run(["brightnessctl", "-q", "set", f"{val}%"], check=False)
+
+
+def main() -> None:
+    if len(sys.argv) >= 3 and sys.argv[1] == "toggle":
+        do_toggle(sys.argv[2])
+    elif len(sys.argv) >= 4 and sys.argv[1] == "set":
+        do_set(sys.argv[2], sys.argv[3])
+    json.dump(get_state(), sys.stdout, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()

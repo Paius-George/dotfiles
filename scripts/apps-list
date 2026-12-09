@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""apps-list - fast cached .desktop scanner & launcher for popups/launcher.qml.
+
+Usage:
+  apps-list                 -> print JSON array of apps, recent first
+  apps-list --launch <id>   -> record in history and launch via uwsm
+"""
+import configparser
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+APP_DIRS = [
+    os.path.expanduser("~/.local/share/applications"),
+    os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+    "/usr/local/share/applications",
+    "/var/lib/flatpak/exports/share/applications",
+    "/usr/share/applications",
+]
+
+ICON_ROOTS = [
+    os.path.expanduser("~/.local/share/icons/Papirus-Dark"),
+    "/usr/share/icons/Papirus-Dark",
+    "/usr/share/icons/Papirus",
+    os.path.expanduser("~/.local/share/icons/hicolor"),
+    "/usr/share/icons/hicolor",
+    "/usr/share/pixmaps",
+]
+ICON_SUBDIRS = [
+    "48x48/apps", "64x64/apps", "scalable/apps", "32x32/apps", "128x128/apps",
+    "256x256/apps", "48x48/categories", "48x48/places", "48x48/mimetypes",
+]
+
+CACHE_DIR = os.path.expanduser("~/.cache/launcher")
+APPS_CACHE = os.path.join(CACHE_DIR, "apps.json")
+HIST_FILE = os.path.join(CACHE_DIR, "history")
+FIELD_CODES = re.compile(r"(?<!%)%[fFuUdDnNickvm]")
+
+
+def build_icon_index() -> dict[str, str]:
+    idx: dict[str, str] = {}
+    for root in ICON_ROOTS:
+        if not os.path.isdir(root):
+            continue
+        if root.endswith("pixmaps"):
+            dirs = [root]
+        else:
+            dirs = [os.path.join(root, s) for s in ICON_SUBDIRS]
+        for d in dirs:
+            if not os.path.isdir(d):
+                continue
+            try:
+                for fname in os.listdir(d):
+                    stem, ext = os.path.splitext(fname)
+                    if ext.lower() not in (".svg", ".png", ".xpm"):
+                        continue
+                    if stem not in idx:
+                        idx[stem] = os.path.join(d, fname)
+            except OSError:
+                pass
+    return idx
+
+
+def resolve_icon(icon: str, icon_idx: dict[str, str]) -> str:
+    if not icon:
+        return ""
+    if os.path.isabs(icon) and os.path.isfile(icon):
+        return icon
+    return icon_idx.get(icon) or icon_idx.get(icon.lower()) or ""
+
+
+def dir_signature() -> str:
+    parts = []
+    for d in APP_DIRS:
+        try:
+            st = os.stat(d)
+            parts.append(f"{d}:{int(st.st_mtime)}")
+        except OSError:
+            pass
+    return "|".join(parts)
+
+
+def scan_apps() -> list[dict]:
+    icon_idx = build_icon_index()
+    seen: set[str] = set()
+    apps: list[dict] = []
+
+    for d in APP_DIRS:
+        if not os.path.isdir(d):
+            continue
+        try:
+            fnames = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for fname in fnames:
+            if not fname.endswith(".desktop") or fname in seen:
+                continue
+            path = os.path.join(d, fname)
+            if not os.path.isfile(path):
+                continue
+            cp = configparser.RawConfigParser(interpolation=None, strict=False)
+            try:
+                cp.read(path, encoding="utf-8")
+            except Exception:
+                continue
+            if not cp.has_section("Desktop Entry"):
+                continue
+            sec = cp["Desktop Entry"]
+            if sec.get("Type", "") != "Application":
+                continue
+            if sec.get("NoDisplay", "").lower() == "true" or sec.get("Hidden", "").lower() == "true":
+                seen.add(fname)
+                continue
+            name = sec.get("Name", "").strip()
+            exec_raw = sec.get("Exec", "").strip()
+            if not name or not exec_raw:
+                continue
+
+            seen.add(fname)
+            exec_clean = FIELD_CODES.sub("", exec_raw).replace("%%", "%").strip()
+            comment = (sec.get("Comment") or sec.get("GenericName") or "").strip()
+            keywords = sec.get("Keywords", "").replace(";", " ").strip()
+            cats = sec.get("Categories", "").replace(";", " ").strip()
+            terminal = sec.get("Terminal", "").lower() == "true"
+            icon = resolve_icon(sec.get("Icon", "").strip(), icon_idx)
+            apps.append({
+                "id": fname,
+                "name": name,
+                "desc": comment,
+                "exec": exec_clean,
+                "icon": icon,
+                "terminal": terminal,
+                "search": f"{name} {comment} {keywords} {cats} {fname[:-8]}".lower(),
+            })
+
+    return apps
+
+
+def load_apps() -> list[dict]:
+    sig = dir_signature()
+    try:
+        with open(APPS_CACHE, encoding="utf-8") as f:
+            cached = json.load(f)
+        if cached.get("sig") == sig:
+            return cached["apps"]
+    except Exception:
+        pass
+
+    apps = scan_apps()
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    tmp = APPS_CACHE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"sig": sig, "apps": apps}, f, ensure_ascii=False)
+    os.replace(tmp, APPS_CACHE)
+    return apps
+
+
+def load_history() -> list[str]:
+    try:
+        with open(HIST_FILE, encoding="utf-8") as f:
+            return [l.strip() for l in f if l.strip()]
+    except OSError:
+        return []
+
+
+def record_history(app_id: str) -> None:
+    hist = [h for h in load_history() if h != app_id]
+    hist.insert(0, app_id)
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    tmp = HIST_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("\n".join(hist[:40]) + "\n")
+    os.replace(tmp, HIST_FILE)
+
+
+def launch(app_id: str) -> None:
+    apps = {a["id"]: a for a in load_apps()}
+    app = apps.get(app_id)
+    if not app:
+        sys.exit(1)
+    record_history(app_id)
+    argv = shlex.split(app["exec"])
+    if not argv:
+        sys.exit(1)
+    if app["terminal"]:
+        cmd = ["uwsm", "app", "--", "kitty", "-e", *argv]
+    else:
+        cmd = ["uwsm", "app", "--", *argv]
+    subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--launch":
+        launch(sys.argv[2])
+        return
+
+    apps = load_apps()
+    hist = load_history()
+    rank = {aid: i for i, aid in enumerate(hist)}
+    apps.sort(key=lambda a: (0 if a["id"] in rank else 1, rank.get(a["id"], 9999), a["name"].lower()))
+    json.dump(apps, sys.stdout, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()

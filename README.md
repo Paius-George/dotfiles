@@ -2,12 +2,24 @@
 
 Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshell** panels and unified **Matugen** Material You theming.
 
+## Preview
+
+![Desktop & Fastfetch](assets/desktop.png)
+
+| Quickshell Wallpaper Picker (`SUPER + W`) | Control Center (`SUPER + A`) |
+| :---: | :---: |
+| ![Wallpaper Picker](assets/wallpicker.png) | ![Control Center](assets/control.png) |
+
+| App Launcher & Calculator (`SUPER + D`) | Keybinds Cheatsheet (`SUPER + /`) |
+| :---: | :---: |
+| ![App Launcher](assets/launcher.png) | ![Keybinds Popup](assets/keybinds.png) |
+
 ## Stack
 
-- **WM / Session:** Hyprland (`hyprland.lua`), `uwsm`, `hyprlock`, `hypridle`, `hyprsunset`, `awww`
-- **Bar & Launcher:** Waybar (signal-driven custom modules, zero unnecessary polling), Wofi
-- **Custom UI (Quickshell):** on-demand QML panels that exit completely when closed (`wallpicker`, `osd`, `musicpop` with synced `lrclib.net` lyrics, plus `clipboard` with image thumbnails, `keybinds`, `power`, `calendar`, `capture`, `emoji` popups)
-- **Theming:** `matugen` generating palettes for 17 targets from the active wallpaper (Hyprland, Waybar, Kitty, Wofi, Dunst, Hyprlock, Starship, Yazi, btop, GTK 3/4, Pywalfox, Fastfetch, and all Quickshell components)
+- **WM / Session:** Hyprland (`hyprland.lua` with smart PiP/dialog rules & touchpad gestures), `uwsm`, `hyprlock`, `hypridle`, `hyprsunset`, `awww`
+- **Bar:** Waybar (signal-driven custom modules, zero unnecessary polling)
+- **Custom UI (Quickshell):** on-demand QML panels that exit completely when closed (`wallpicker`, `osd`, `musicpop` with synced `lrclib.net` lyrics, `launcher` with built-in calculator, `control` center, `clipboard` with image thumbnails, `keybinds`, `capture` with OCR, `power`, `calendar`, `emoji`)
+- **Theming:** `matugen` generating Dark & Light Material You palettes for 17 targets from the active wallpaper (Hyprland, Waybar, Kitty, Wofi, Dunst, Hyprlock, Starship, Yazi, btop, GTK 3/4, Pywalfox, Fastfetch, and all Quickshell components)
 - **Terminal & Tools:** Kitty, Bash + Starship + `fzf` + `zoxide`, Fastfetch (rounded wallpaper logo), Yazi, Thunar, btop, mpv (Intel VAAPI), `wf-recorder`, `grim` + `slurp`
 
 ## Structure
@@ -51,19 +63,21 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
 | Shortcut | Action |
 | --- | --- |
 | `SUPER + Return` | Terminal (`kitty`) |
-| `SUPER + D` | App launcher (`wofi`) |
+| `SUPER + D` | Quickshell App Launcher & Calculator |
+| `SUPER + A` | Quick Settings Control Center |
 | `SUPER + E` / `SUPER + Y` | File manager (`thunar` / `yazi`) |
 | `SUPER + Q` / `F` / `V` / `T` | Close / Fullscreen / Toggle float / Toggle split |
 | `SUPER + H/J/K/L` or Arrows | Move focus (`+ SHIFT` to swap) |
 | `SUPER + 1..0` | Switch workspace (`+ SHIFT` to move window) |
-| `SUPER + S` / `SHIFT + S` | Toggle / move to scratchpad |
+| `SUPER + S` / `SHIFT + S` | Toggle / move to scratchpad (or 3-finger swipe up) |
 | `SUPER + W` / `SHIFT + W` | Wallpaper picker / Random wallpaper |
+| `SUPER + SHIFT + T` | Toggle Dark / Light theme |
 | `SUPER + M` | Music popup with synced lyrics |
 | `SUPER + C` / `SUPER + .` | Clipboard history / Emoji picker |
 | `SUPER + /` | Keybinds cheatsheet (searchable) |
 | `SUPER + B` | Toggle night light (`hyprsunset`) |
-| `SUPER + P` | Color picker (`hyprpicker`) |
-| `Print` / `SHIFT + Print` / `SUPER + Print` | Capture menu / Full screen / Area screenshot |
+| `SUPER + O` / `SUPER + P` | Screen OCR to clipboard / Color picker (`hyprpicker`) |
+| `Print` / `SHIFT + Print` / `SUPER + Print` | Capture menu (screenshot/record/OCR/color) / Screen / Area |
 | `SUPER + R` / `SHIFT + R` | Record area / Record screen (toggle) |
 | `SUPER + N` / `SHIFT + N` | Notification history / Dismiss all |
 | `SUPER + Escape` / `SUPER + X` | Lock screen / Power menu |
