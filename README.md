@@ -19,8 +19,8 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
 - **WM / Session:** Hyprland (`hyprland.lua` with smart PiP/dialog rules & touchpad gestures), `uwsm`, `hyprlock`, `hypridle`, `hyprsunset`, `awww`
 - **Bar:** Waybar (signal-driven custom modules, zero unnecessary polling)
 - **Custom UI (Quickshell):** on-demand QML panels that exit completely when closed (`wallpicker`, `osd`, `musicpop` with synced `lrclib.net` lyrics, `launcher` with built-in calculator, `control` center, `clipboard` with image thumbnails, `keybinds`, `capture` with OCR, `power`, `calendar`, `emoji`)
-- **Theming:** `matugen` generating Dark & Light Material You palettes for 17 targets from the active wallpaper (Hyprland, Waybar, Kitty, Wofi, Dunst, Hyprlock, Starship, Yazi, btop, GTK 3/4, Pywalfox, Fastfetch, and all Quickshell components)
-- **Terminal & Tools:** Kitty, Bash + Starship + `fzf` + `zoxide`, Fastfetch (rounded wallpaper logo), Yazi, Thunar, btop, mpv (Intel VAAPI), `wf-recorder`, `grim` + `slurp`
+- **Theming:** `matugen` generating Dark & Light Material You palettes for 19 targets from the active wallpaper (Hyprland, Waybar, Kitty, Dunst, Hyprlock, Starship, Yazi, btop, GTK 3/4, Zen Browser `userChrome`/`userContent` + Pywalfox, Fastfetch, and all Quickshell components)
+- **Browser & Terminal:** Zen Browser (Wayland frosted glass + Intel VAAPI + RAM/NVMe tweaks), Kitty (slanted tab bar), Bash + Starship + `fzf` + `zoxide`, Fastfetch (rounded wallpaper logo), Yazi, Thunar, btop, mpv (Intel VAAPI), `wf-recorder`, `grim` + `slurp`
 
 ## Structure
 

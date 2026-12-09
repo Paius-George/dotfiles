@@ -1,0 +1,79 @@
+// ~/.config/zen/user.js (linked into active Zen profile by ~/.local/bin/zen-theme-sync)
+// Optimized for Arch Linux + Hyprland (Wayland) + Intel Alder Lake-U + 16 GB RAM + NVMe.
+
+// ------------------------------------------------------------
+// RAM & SSD longevity (keeps Zen snappy without thrashing RAM or NVMe)
+// ------------------------------------------------------------
+user_pref("dom.ipc.processCount", 4);
+user_pref("dom.ipc.processPrelaunch.enabled", false);
+user_pref("browser.tabs.unloadOnLowMemory", true);
+user_pref("browser.low_commit_space_threshold_percent", 10);
+user_pref("accessibility.force_disabled", 1);
+
+// Cache in RAM instead of constantly writing tiny files to the NVMe SSD
+user_pref("browser.cache.disk.enable", false);
+user_pref("browser.cache.memory.enable", true);
+user_pref("browser.cache.memory.capacity", 262144); // 256 MiB
+user_pref("browser.sessionstore.interval", 60000);  // save session every 60s instead of 15s
+
+// ------------------------------------------------------------
+// GPU / Intel VAAPI hardware video decoding & WebRender
+// ------------------------------------------------------------
+user_pref("gfx.webrender.all", true);
+user_pref("gfx.webrender.compositor.force-enabled", true);
+user_pref("widget.dmabuf.force-enabled", true);
+user_pref("media.ffmpeg.vaapi.enabled", true);
+user_pref("media.hardware-video-decoding.force-enabled", true);
+user_pref("media.rdd-ffmpeg.enabled", true);
+user_pref("media.av1.enabled", true);
+
+// ------------------------------------------------------------
+// Wayland / Hyprland native integration & glass aesthetics
+// ------------------------------------------------------------
+user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
+user_pref("widget.use-xdg-desktop-portal.mime-handler", 1);
+user_pref("widget.gtk.rounded-bottom-corners.enabled", true);
+user_pref("zen.widget.linux.transparency", true);
+user_pref("browser.tabs.allow_transparent_browser", true);
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+// Follow system color scheme (switches cleanly with SUPER+SHIFT+T dark/light toggle)
+user_pref("layout.css.prefers-color-scheme.content-override", 2);
+
+// Crisp physics-based smooth scrolling (Betterfox-style)
+user_pref("general.smoothScroll", true);
+user_pref("general.smoothScroll.msdPhysics.enabled", true);
+user_pref("general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS", 12);
+user_pref("general.smoothScroll.msdPhysics.motionBeginSpringConstant", 600);
+user_pref("general.smoothScroll.msdPhysics.regularSpringConstant", 650);
+user_pref("general.smoothScroll.msdPhysics.slowdownMinDeltaMS", 25);
+user_pref("general.smoothScroll.msdPhysics.slowdownSpringConstant", 250);
+user_pref("mousewheel.default.delta_multiplier_y", 260);
+
+// ------------------------------------------------------------
+// Network responsiveness (Betterfox Fastfox)
+// ------------------------------------------------------------
+user_pref("network.http.max-connections", 1800);
+user_pref("network.http.max-persistent-connections-per-server", 10);
+user_pref("network.dnsCacheEntries", 1000);
+user_pref("network.dnsCacheExpiration", 3600);
+user_pref("network.ssl_tokens_cache_capacity", 10240);
+user_pref("content.notify.interval", 100000);
+
+// ------------------------------------------------------------
+// Privacy & de-bloat (zero site breakage)
+// ------------------------------------------------------------
+user_pref("datareporting.healthreport.uploadEnabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("toolkit.telemetry.enabled", false);
+user_pref("toolkit.telemetry.unified", false);
+user_pref("toolkit.telemetry.archive.enabled", false);
+user_pref("app.shield.optoutstudies.enabled", false);
+user_pref("app.normandy.enabled", false);
+user_pref("extensions.pocket.enabled", false);
+user_pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
+user_pref("browser.newtabpage.activity-stream.telemetry", false);
+user_pref("browser.newtabpage.activity-stream.showSponsored", false);
+user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+user_pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+user_pref("browser.discovery.enabled", false);
+user_pref("browser.urlbar.suggest.quicksuggest.sponsored", false);

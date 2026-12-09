@@ -79,8 +79,13 @@ input_path  = "~/.config/matugen/templates/pywal-colors.json"
 output_path = "~/.cache/wal/colors.json"
 post_hook   = "command -v pywalfox >/dev/null && pywalfox update >/dev/null 2>&1; true"
 
-# Zen Browser userChrome.css (linked into active profile by ~/.local/bin/zen-theme-sync)
-[templates.zen]
+# Zen Browser userChrome.css + userContent.css (linked into active profile by zen-theme-sync)
+[templates.zen-chrome]
 input_path  = "~/.config/matugen/templates/zen-userChrome.css"
 output_path = "~/.cache/matugen/zen-userChrome.css"
+post_hook   = "~/.local/bin/zen-theme-sync || true"
+
+[templates.zen-content]
+input_path  = "~/.config/matugen/templates/zen-userContent.css"
+output_path = "~/.cache/matugen/zen-userContent.css"
 post_hook   = "~/.local/bin/zen-theme-sync || true"
