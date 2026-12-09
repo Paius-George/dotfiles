@@ -33,6 +33,37 @@ ShellRoot {
             mutator.running = true;
         }
 
+        // Fast non-blocking slider apply (never drops final drag value or snaps back)
+        property string pendingSliderKey: ""
+        property int pendingSliderVal: -1
+
+        function flushSlider() {
+            if (pendingSliderKey === "" || pendingSliderVal < 0) return;
+            const k = pendingSliderKey, v = pendingSliderVal;
+            pendingSliderKey = "";
+            pendingSliderVal = -1;
+            if (k === "volume") {
+                Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", v + "%"]);
+            } else if (k === "brightness") {
+                Quickshell.execDetached(["brightnessctl", "-q", "set", Math.max(2, v) + "%"]);
+            } else if (k === "opacity") {
+                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/opacity", "set", String(Math.max(55, v))]);
+            }
+        }
+
+        function setSlider(key, val) {
+            pendingSliderKey = key;
+            pendingSliderVal = val;
+            if (!sliderTimer.running) sliderTimer.start();
+        }
+
+        Timer {
+            id: sliderTimer
+            interval: 40
+            repeat: false
+            onTriggered: pop.flushSlider()
+        }
+
         function profileLabel(p) {
             if (p === "performance") return "Performance";
             if (p === "power-saver") return "Power Saver";
@@ -256,12 +287,12 @@ ShellRoot {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         function setFromX(mx) {
                             const pct = Math.max(0, Math.min(100, Math.round((mx / width) * 100)));
-                            const next = Object.assign({}, pop.st, { volume: pct });
-                            pop.st = next;
-                            pop.runCmd(["set", "volume", String(pct)]);
+                            pop.st = Object.assign({}, pop.st, { volume: pct });
+                            pop.setSlider("volume", pct);
                         }
-                        onClicked: (m) => setFromX(m.x)
+                        onPressed: (m) => setFromX(m.x)
                         onPositionChanged: (m) => { if (pressed) setFromX(m.x); }
+                        onReleased: pop.flushSlider()
                     }
                 }
                 Text {
@@ -302,12 +333,12 @@ ShellRoot {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         function setFromX(mx) {
                             const pct = Math.max(2, Math.min(100, Math.round((mx / width) * 100)));
-                            const next = Object.assign({}, pop.st, { brightness: pct });
-                            pop.st = next;
-                            pop.runCmd(["set", "brightness", String(pct)]);
+                            pop.st = Object.assign({}, pop.st, { brightness: pct });
+                            pop.setSlider("brightness", pct);
                         }
-                        onClicked: (m) => setFromX(m.x)
+                        onPressed: (m) => setFromX(m.x)
                         onPositionChanged: (m) => { if (pressed) setFromX(m.x); }
+                        onReleased: pop.flushSlider()
                     }
                 }
                 Text {
@@ -352,12 +383,12 @@ ShellRoot {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         function setFromX(mx) {
                             const pct = Math.max(55, Math.min(100, Math.round(55 + (mx / width) * 45)));
-                            const next = Object.assign({}, pop.st, { opacity: pct });
-                            pop.st = next;
-                            pop.runCmd(["set", "opacity", String(pct)]);
+                            pop.st = Object.assign({}, pop.st, { opacity: pct });
+                            pop.setSlider("opacity", pct);
                         }
-                        onClicked: (m) => setFromX(m.x)
+                        onPressed: (m) => setFromX(m.x)
                         onPositionChanged: (m) => { if (pressed) setFromX(m.x); }
+                        onReleased: pop.flushSlider()
                     }
                 }
                 Text {

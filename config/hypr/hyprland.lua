@@ -270,10 +270,10 @@ hl.window_rule({
     no_shadow = true,
 })
 
--- Keep media, VM, image editors, and kitty (which handles its own background_opacity) opaque
+-- Keep media players, VM, and image editors opaque even in Glass mode
 hl.window_rule({
     name    = "opaque-apps",
-    match   = { class = "^(kitty|tui-float|mpv|virt-manager|imv|feh|gimp|krita|inkscape)$" },
+    match   = { class = "^(mpv|virt-manager|imv|feh|gimp|krita|inkscape)$" },
     opacity = "1.0 override",
 })
 
