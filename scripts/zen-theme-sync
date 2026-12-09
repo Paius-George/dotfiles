@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# zen-theme-sync - link matugen's generated zen-userChrome.css into Zen Browser's default profile
+# and enable userChrome.css loading via user.js (non-destructive, idempotent).
+set -euo pipefail
+
+SRC="$HOME/.cache/matugen/zen-userChrome.css"
+ZEN_DIR="$HOME/.config/zen"
+[[ -f $SRC && -f $ZEN_DIR/profiles.ini ]] || exit 0
+
+# Find the default release profile path from profiles.ini
+rel=$(awk -F= '/^Default=/{val=$2} END{print val}' "$ZEN_DIR/profiles.ini" 2>/dev/null || true)
+# Prefer Install* Default= (it points to the actual active release profile, e.g. f4ufbl7f.Default (release))
+install_rel=$(awk -F= '/^\[Install/{in_i=1; next} /^\[/{in_i=0} in_i && /^Default=/{print $2; exit}' "$ZEN_DIR/profiles.ini" 2>/dev/null || true)
+prof_rel="${install_rel:-$rel}"
+[[ -n $prof_rel && -d "$ZEN_DIR/$prof_rel" ]] || exit 0
+
+prof="$ZEN_DIR/$prof_rel"
+mkdir -p "$prof/chrome"
+ln -sf "$SRC" "$prof/chrome/userChrome.css"
+
+pref='user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
+if ! grep -qxF "$pref" "$prof/user.js" 2>/dev/null; then
+  printf '%s\n' "$pref" >> "$prof/user.js"
+fi

@@ -73,8 +73,14 @@ output_path = "~/.config/gtk-3.0/gtk.css"
 input_path  = "~/.config/matugen/templates/gtk.css"
 output_path = "~/.config/gtk-4.0/gtk.css"
 
-# pywal-format palette for Pywalfox (LibreWolf theme); pushed to the browser on change
+# pywal-format palette for Pywalfox (Zen / Firefox theme); pushed to the browser on change
 [templates.pywalfox]
 input_path  = "~/.config/matugen/templates/pywal-colors.json"
 output_path = "~/.cache/wal/colors.json"
 post_hook   = "command -v pywalfox >/dev/null && pywalfox update >/dev/null 2>&1; true"
+
+# Zen Browser userChrome.css (linked into active profile by ~/.local/bin/zen-theme-sync)
+[templates.zen]
+input_path  = "~/.config/matugen/templates/zen-userChrome.css"
+output_path = "~/.cache/matugen/zen-userChrome.css"
+post_hook   = "~/.local/bin/zen-theme-sync || true"

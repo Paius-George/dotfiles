@@ -10,7 +10,10 @@ brightnessctl
 btop
 btrfs-progs
 cliphist
+dmidecode
+dnsmasq
 dunst
+edk2-ovmf
 efibootmgr
 fastfetch
 fd
@@ -32,6 +35,7 @@ intel-media-driver
 intel-ucode
 kitty
 libnotify
+libvirt
 libvpl
 linux
 linux-firmware
@@ -49,6 +53,7 @@ pipewire-pulse
 playerctl
 power-profiles-daemon
 python-gobject
+qemu-desktop
 qt5-wayland
 qt6-wayland
 quickshell
@@ -58,7 +63,11 @@ smartmontools
 sof-firmware
 starship
 sudo
+swtpm
 terminus-font
+tesseract
+tesseract-data-eng
+tesseract-data-ron
 thunar
 thunar-archive-plugin
 ttf-jetbrains-mono-nerd
@@ -66,6 +75,7 @@ ttf-material-symbols-variable
 tumbler
 uwsm
 vim
+virt-manager
 vpl-gpu-rt
 vulkan-intel
 waybar

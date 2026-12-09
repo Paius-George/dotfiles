@@ -62,15 +62,28 @@ hl.config({
     },
 
     decoration = {
-        rounding = 12,
-        dim_inactive = true,  -- unfocused windows slightly darker
-        dim_strength = 0.12,
-        shadow   = { enabled = false },
-        blur     = {
-            enabled = true,
-            size    = 8,
-            passes  = 2,
-            new_optimizations = true,
+        rounding       = 12,
+        rounding_power = 4.0, -- squircle corners (macOS / Material 3 feel)
+        dim_inactive   = true, -- unfocused windows slightly darker
+        dim_strength   = 0.12,
+        shadow = {
+            enabled        = true,
+            range          = 18,
+            render_power   = 3,
+            color          = "rgba(00000044)",
+            color_inactive = "rgba(00000022)",
+        },
+        blur = {
+            enabled            = true,
+            size               = 8,
+            passes             = 2,
+            vibrancy           = 0.18,
+            noise              = 0.015,
+            contrast           = 1.05,
+            brightness         = 0.92,
+            new_optimizations  = true,
+            popups             = true,
+            popups_ignorealpha = 0.2,
         },
     },
 
@@ -82,6 +95,11 @@ hl.config({
         force_default_wallpaper  = 0,     -- no default anime wallpapers
         disable_hyprland_logo    = true,
         disable_splash_rendering = true,
+        background_color         = colors.surface,
+        focus_on_activate        = true,  -- clicking links focuses the browser
+        close_special_on_empty   = true,  -- close scratchpad when its last window closes
+        animate_manual_resizes   = false, -- snappy manual resizing
+        new_float_force_onscreen = true,
     },
 
     cursor = { hide_on_key_press = true },
@@ -93,27 +111,30 @@ hl.config({
     xwayland = { enabled = false },
 })
 
--- Animations: curve with a small elastic overshoot at the end
-hl.curve("serp", { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
-hl.animation({ leaf = "global",              enabled = true, speed = 5, bezier = "serp" })
-hl.animation({ leaf = "windows",             enabled = true, speed = 5, bezier = "serp", style = "popin 80%" })
-hl.animation({ leaf = "windowsOut",          enabled = true, speed = 5, bezier = "serp", style = "popin 80%" })
-hl.animation({ leaf = "layers",              enabled = true, speed = 5, bezier = "serp", style = "fade" })
-hl.animation({ leaf = "fade",                enabled = true, speed = 5, bezier = "serp" })
-hl.animation({ leaf = "workspaces",          enabled = true, speed = 5, bezier = "serp", style = "slide" })
-hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 5, bezier = "serp", style = "fade" })
-hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 5, bezier = "serp", style = "fade" })
+-- Animations: elastic overshoot on window open/workspace switch, crisp easeOutQuint on moves/fades
+hl.curve("serp",   { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
+hl.curve("smooth", { type = "bezier", points = { {0.22, 1.0}, {0.36, 1.0} } })
+hl.animation({ leaf = "global",              enabled = true, speed = 5, bezier = "smooth" })
+hl.animation({ leaf = "windows",             enabled = true, speed = 5, bezier = "serp",   style = "popin 82%" })
+hl.animation({ leaf = "windowsOut",          enabled = true, speed = 4, bezier = "smooth", style = "popin 85%" })
+hl.animation({ leaf = "windowsMove",         enabled = true, speed = 4, bezier = "smooth" })
+hl.animation({ leaf = "border",              enabled = true, speed = 5, bezier = "smooth" })
+hl.animation({ leaf = "layers",              enabled = true, speed = 4, bezier = "smooth", style = "fade" })
+hl.animation({ leaf = "fade",                enabled = true, speed = 4, bezier = "smooth" })
+hl.animation({ leaf = "workspaces",          enabled = true, speed = 5, bezier = "serp",   style = "slide" })
+hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 4, bezier = "smooth", style = "fade" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 4, bezier = "smooth", style = "fade" })
 
--- Blur on layers (bar, launcher, notifications); ignore_alpha = skip fully transparent areas
-for _, ns in ipairs({ "waybar", "wofi", "notifications" }) do
+-- Blur on layers (bar, notifications); ignore_alpha = skip fully transparent areas
+for _, ns in ipairs({ "waybar", "notifications" }) do
     hl.layer_rule({ name = "blur-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.1 })
 end
 
--- Wallpaper picker: no Hyprland animation (it animates itself), no blur (as in Serpantinum)
+-- Quickshell overlays: self-animated (no Hyprland slide/fade); popups use frosted glass blur
 hl.layer_rule({ name = "wallpicker", match = { namespace = "^wallpicker$" }, no_anim = true })
 hl.layer_rule({ name = "osd",        match = { namespace = "^osd" },         no_anim = true }) -- osd + osd-trigger
 hl.layer_rule({ name = "musicpop",   match = { namespace = "^musicpop$" },   no_anim = true })
-hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control)$" }, no_anim = true })
+hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control)$" }, no_anim = true, blur = true, ignore_alpha = 0.2 })
 
 ------------------------------------------------------------
 -- Input
@@ -222,6 +243,13 @@ hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { lock
 ------------------------------------------------------------
 -- Window rules
 ------------------------------------------------------------
+-- Keep shadows subtle and limited to floating windows only (tiled stays crisp & fast)
+hl.window_rule({
+    name      = "no-shadow-tiled",
+    match     = { float = false },
+    no_shadow = true,
+})
+
 -- Ignore apps asking to maximize themselves
 hl.window_rule({
     name  = "suppress-maximize",

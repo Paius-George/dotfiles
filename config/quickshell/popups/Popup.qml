@@ -56,9 +56,9 @@ PanelWindow {
         x: (win.width - width) / 2
         y: win.place === "top" ? (shown ? 36 : 20) : (win.height - height) / 2 + (shown ? 0 : 16)
         radius: 18
-        color: win.theme.surface
+        color: Qt.alpha(win.theme.surface, 0.88)
         border.width: 1
-        border.color: Qt.alpha(win.theme.outline, 0.6)
+        border.color: Qt.alpha(win.theme.outline, 0.55)
         clip: true
 
         property bool shown: false
