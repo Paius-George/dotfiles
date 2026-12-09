@@ -100,3 +100,8 @@ post_hook   = "~/.local/bin/qt-theme-sync || true"
 input_path  = "~/.config/matugen/templates/qtct-colors.conf"
 output_path = "~/.config/qt5ct/colors/matugen.conf"
 post_hook   = "~/.local/bin/qt-theme-sync || true"
+
+# mpv uosc modern UI palette
+[templates.mpv-uosc]
+input_path  = "~/.config/matugen/templates/mpv-uosc.conf"
+output_path = "~/.config/mpv/script-opts/uosc.conf"
