@@ -43,9 +43,26 @@ ShellRoot {
 
         readonly property var filtered: {
             const q = query.toLowerCase().trim();
-            if (q === "" || q.startsWith("=")) return q.startsWith("=") ? [] : apps;
+            if (q === "") return apps;
+            if (q.startsWith("=")) return [];
             const words = q.split(/\s+/);
-            return apps.filter(a => words.every(w => a.search.includes(w)));
+            const scored = [];
+            for (let i = 0; i < apps.length; i++) {
+                const a = apps[i];
+                if (!words.every(w => a.search.includes(w))) continue;
+                const name = a.name.toLowerCase();
+                const id = a.id.toLowerCase();
+                let rank = 6;
+                if (name === q) rank = 0;
+                else if (name.startsWith(q)) rank = 1;
+                else if (name.split(/[\s\-_]+/).some(p => p.startsWith(q))) rank = 2;
+                else if (name.includes(q)) rank = 3;
+                else if (words.every(w => name.includes(w))) rank = 4;
+                else if (id.startsWith(q)) rank = 5;
+                scored.push({ a, rank, i });
+            }
+            scored.sort((x, y) => (x.rank - y.rank) || (x.i - y.i));
+            return scored.map(x => x.a);
         }
 
         function launch(a) {

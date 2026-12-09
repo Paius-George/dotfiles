@@ -49,7 +49,8 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
    ```
 3. Enable user services:
    ```bash
-   systemctl --user enable --now hypridle.service hyprpolkitagent.service
+   systemctl --user daemon-reload
+   systemctl --user enable --now waybar.service hypridle.service hyprpolkitagent.service
    systemctl --user mask at-spi-dbus-bus.service
    ```
 4. Apply a wallpaper to generate all `matugen` theme files:

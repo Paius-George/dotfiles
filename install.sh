@@ -66,7 +66,8 @@ cat <<'EOF'
 
 Post-install notes (fresh Arch install):
   1. Enable user services:
-       systemctl --user enable --now hypridle.service hyprpolkitagent.service
+       systemctl --user daemon-reload
+       systemctl --user enable --now waybar.service hypridle.service hyprpolkitagent.service
        systemctl --user mask at-spi-dbus-bus.service
   2. Generate matugen themes from a wallpaper:
        ~/.local/bin/wallpaper /path/to/wallpaper.jpg

@@ -26,7 +26,7 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" 
 ------------------------------------------------------------
 -- Autostart
 ------------------------------------------------------------
--- (hypridle and polkit run as systemd services; dunst starts on the first notification)
+-- (waybar, hypridle and polkit run as systemd services; dunst starts on the first notification)
 hl.on("hyprland.start", function()
     -- Login screen: with getty autologin on tty1, the session starts locked and
     -- hyprlock is the password prompt (same look as the lock screen). Only when
@@ -37,7 +37,6 @@ hl.on("hyprland.start", function()
         hl.exec_cmd("hyprlock --immediate-render")
     end
     hl.exec_cmd(run .. "awww-daemon") -- restores the last wallpaper by itself
-    hl.exec_cmd(run .. "waybar")
     hl.exec_cmd(run .. "wl-paste --type text --watch cliphist store")  -- clipboard history (SUPER+C)
     hl.exec_cmd(run .. "wl-paste --type image --watch cliphist store")
 end)
@@ -223,6 +222,10 @@ hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { lock
 ------------------------------------------------------------
 -- Window rules
 ------------------------------------------------------------
+-- Smart gaps: a single tiled window fills the screen cleanly without gaps/border
+hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0, no_border = true, no_rounding = true })
+hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0, no_border = true, no_rounding = true })
+
 -- Ignore apps asking to maximize themselves
 hl.window_rule({
     name  = "suppress-maximize",
