@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# opacity - live Hyprland window transparency controller
+#   opacity get            -> print current opacity percentage (55-100)
+#   opacity set <55-100>   -> set & persist global window opacity live
+#   opacity toggle         -> toggle between Solid (100%) and saved Glass level (default 88%)
+#   opacity up|down        -> step opacity by +/-5%
+#   opacity apply          -> re-apply persisted opacity silently
+set -euo pipefail
+
+DIR="$HOME/.cache/hypr"
+FILE="$DIR/opacity"
+GLASS_FILE="$DIR/opacity.glass"
+mkdir -p "$DIR"
+
+clamp() {
+  local v="${1%.*}"
+  [[ $v =~ ^[0-9]+$ ]] || v=100
+  (( v < 55 )) && v=55
+  (( v > 100 )) && v=100
+  echo "$v"
+}
+
+get_pct() {
+  clamp "$(cat "$FILE" 2>/dev/null || echo 100)"
+}
+
+get_glass() {
+  local g
+  g=$(clamp "$(cat "$GLASS_FILE" 2>/dev/null || echo 88)")
+  (( g >= 98 )) && g=88
+  echo "$g"
+}
+
+apply_pct() {
+  local pct act inact
+  pct=$(clamp "$1")
+  echo "$pct" > "$FILE"
+  (( pct < 98 )) && echo "$pct" > "$GLASS_FILE"
+
+  act=$(awk -v p="$pct" 'BEGIN { printf "%.2f", p / 100 }')
+  if (( pct >= 100 )); then
+    inact="1.00"
+  else
+    inact=$(awk -v p="$pct" 'BEGIN { v = (p - 6) / 100; if (v < 0.50) v = 0.50; printf "%.2f", v }')
+  fi
+
+  hyprctl eval "hl.config({ decoration = { active_opacity = $act, inactive_opacity = $inact } })" >/dev/null 2>&1 || true
+}
+
+case "${1:-get}" in
+  get)
+    get_pct ;;
+  set)
+    [[ -n ${2:-} ]] || { echo "usage: opacity set <55-100>" >&2; exit 1; }
+    apply_pct "$2" ;;
+  up)
+    cur=$(get_pct)
+    apply_pct "$(( cur + 5 ))" ;;
+  down)
+    cur=$(get_pct)
+    apply_pct "$(( cur - 5 ))" ;;
+  toggle)
+    cur=$(get_pct)
+    if (( cur < 98 )); then
+      apply_pct 100
+      notify-send -u low "Window Opacity" "Solid (100%)"
+    else
+      g=$(get_glass)
+      apply_pct "$g"
+      notify-send -u low "Window Opacity" "Glass (${g}%)"
+    fi ;;
+  apply)
+    apply_pct "$(get_pct)" ;;
+  *)
+    echo "usage: opacity get|set <55-100>|toggle|up|down|apply" >&2
+    exit 1 ;;
+esac

@@ -71,6 +71,7 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
 | `SUPER + C` / `SUPER + .` | Clipboard history / Emoji picker |
 | `SUPER + /` | Keybinds cheatsheet (searchable) |
 | `SUPER + B` | Toggle night light (`hyprsunset`) |
+| `SUPER + G` / `SUPER + ALT + ↑/↓` | Toggle Glass/Solid window opacity / Step ±5% |
 | `SUPER + O` / `SUPER + P` | Screen OCR to clipboard / Color picker (`hyprpicker`) |
 | `Print` / `SHIFT + Print` / `SUPER + Print` | Capture menu (screenshot/record/OCR/color) / Screen / Area |
 | `SUPER + R` / `SHIFT + R` | Record area / Record screen (toggle) |

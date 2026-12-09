@@ -17,7 +17,7 @@ ShellRoot {
         property var st: ({
             wifi: false, wifiName: "", bt: false, btDevices: 0,
             nightlight: false, dnd: false, profile: "balanced",
-            themeMode: "dark", volume: 50, muted: false, brightness: 50
+            themeMode: "dark", volume: 50, muted: false, brightness: 50, opacity: 100
         })
 
         function applyState(raw) {
@@ -314,6 +314,56 @@ ShellRoot {
                     width: 44; anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
                     text: pop.st.brightness + "%"
+                    color: pop.theme.subtext
+                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11; bold: true }
+                }
+            }
+
+            // Window Opacity slider (55% - 100%; click icon to toggle Glass / Solid)
+            Row {
+                width: parent.width; height: 32; spacing: 10
+                Rectangle {
+                    width: 32; height: 32; radius: 10
+                    color: pop.st.opacity < 98 ? pop.theme.primary : pop.theme.container
+                    Text {
+                        anchors.centerIn: parent
+                        text: "blur_on"
+                        color: pop.st.opacity < 98 ? pop.theme.primaryText : pop.theme.primary
+                        font { family: "Material Symbols Rounded"; pixelSize: 19 }
+                    }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: pop.runCmd(["toggle", "opacity"])
+                    }
+                }
+                Rectangle {
+                    id: opTrack
+                    width: parent.width - 32 - 44 - 20; height: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    radius: 7
+                    color: pop.theme.container
+                    Rectangle {
+                        width: parent.width * Math.max(0, Math.min(1, (pop.st.opacity - 55) / 45))
+                        height: parent.height; radius: 7
+                        color: pop.theme.primary
+                        Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                    }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        function setFromX(mx) {
+                            const pct = Math.max(55, Math.min(100, Math.round(55 + (mx / width) * 45)));
+                            const next = Object.assign({}, pop.st, { opacity: pct });
+                            pop.st = next;
+                            pop.runCmd(["set", "opacity", String(pct)]);
+                        }
+                        onClicked: (m) => setFromX(m.x)
+                        onPositionChanged: (m) => { if (pressed) setFromX(m.x); }
+                    }
+                }
+                Text {
+                    width: 44; anchors.verticalCenter: parent.verticalCenter
+                    horizontalAlignment: Text.AlignRight
+                    text: pop.st.opacity + "%"
                     color: pop.theme.subtext
                     font { family: "JetBrainsMono Nerd Font"; pixelSize: 11; bold: true }
                 }

@@ -18,6 +18,20 @@ local mod      = "SUPER"
 local ok, colors = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/colors.lua")
 if not ok then colors = { primary = "rgba(ffffffff)", tertiary = "rgba(aaaaaaff)" } end
 
+-- Persisted global window opacity (changed live via ~/.local/bin/opacity or Control Center)
+local active_opacity, inactive_opacity = 1.0, 1.0
+do
+    local f = io.open(os.getenv("HOME") .. "/.cache/hypr/opacity", "r")
+    if f then
+        local pct = tonumber(f:read("*l"))
+        f:close()
+        if pct and pct >= 55 and pct < 100 then
+            active_opacity   = pct / 100
+            inactive_opacity = math.max(0.50, (pct - 6) / 100)
+        end
+    end
+end
+
 ------------------------------------------------------------
 -- Monitor
 ------------------------------------------------------------
@@ -62,10 +76,13 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 12,
-        rounding_power = 4.0, -- squircle corners (macOS / Material 3 feel)
-        dim_inactive   = true, -- unfocused windows slightly darker
-        dim_strength   = 0.12,
+        rounding           = 12,
+        rounding_power     = 4.0, -- squircle corners (macOS / Material 3 feel)
+        active_opacity     = active_opacity,
+        inactive_opacity   = inactive_opacity,
+        fullscreen_opacity = 1.0, -- fullscreen video/apps always stay 100% opaque
+        dim_inactive       = true, -- unfocused windows slightly darker
+        dim_strength       = 0.12,
         shadow = {
             enabled        = true,
             range          = 18,
@@ -190,6 +207,9 @@ hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd(bin .. "record screen"))         
 hl.bind(mod .. " + N",         hl.dsp.exec_cmd("dunstctl history-pop"))           -- show last notification
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("dunstctl close-all"))             -- dismiss all notifications
 hl.bind(mod .. " + B",         hl.dsp.exec_cmd(bin .. "nightlight toggle"))       -- blue light filter on/off
+hl.bind(mod .. " + G",         hl.dsp.exec_cmd(bin .. "opacity toggle"))          -- toggle glass / solid window opacity
+hl.bind(mod .. " + ALT + up",  hl.dsp.exec_cmd(bin .. "opacity up"))              -- increase window opacity (+5%)
+hl.bind(mod .. " + ALT + down",hl.dsp.exec_cmd(bin .. "opacity down"))            -- decrease window opacity (-5%)
 hl.bind(mod .. " + M",         hl.dsp.exec_cmd(bin .. "musicpop"))                -- music popup with lyrics
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(bin .. "popup control"))           -- quick settings control center
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd(bin .. "popup clipboard"))         -- clipboard history
@@ -248,6 +268,13 @@ hl.window_rule({
     name      = "no-shadow-tiled",
     match     = { float = false },
     no_shadow = true,
+})
+
+-- Keep media, VM, image editors, and kitty (which handles its own background_opacity) opaque
+hl.window_rule({
+    name    = "opaque-apps",
+    match   = { class = "^(kitty|tui-float|mpv|virt-manager|imv|feh|gimp|krita|inkscape)$" },
+    opacity = "1.0 override",
 })
 
 -- Ignore apps asking to maximize themselves
