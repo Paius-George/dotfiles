@@ -6,21 +6,25 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
 
 ![Desktop & Fastfetch](assets/desktop.png)
 
-| Quickshell Wallpaper Picker (`SUPER + W`) | Control Center (`SUPER + A`) |
+| Quickshell Wallpaper Picker (`SUPER + W`, with `LIVE` video support) | Control Center (`SUPER + A`) |
 | :---: | :---: |
 | ![Wallpaper Picker](assets/wallpicker.png) | ![Control Center](assets/control.png) |
 
-| App Launcher & Calculator (`SUPER + D`) | Keybinds Cheatsheet (`SUPER + /`) |
+| App Launcher & Calculator (`SUPER + D`) | Frosted `btop` (Matugen + Braille) |
 | :---: | :---: |
-| ![App Launcher](assets/launcher.png) | ![Keybinds Popup](assets/keybinds.png) |
+| ![App Launcher](assets/launcher.png) | ![Frosted btop](assets/btop.png) |
+
+| Capture Suite (`Print` — Annotate / OCR / Record) | Keybinds Cheatsheet (`SUPER + /`) |
+| :---: | :---: |
+| ![Capture Menu](assets/capture.png) | ![Keybinds Popup](assets/keybinds.png) |
 
 ## Stack
 
-- **WM / Session:** Hyprland (`hyprland.lua` with smart PiP/dialog rules & touchpad gestures), `uwsm`, `hyprlock`, `hypridle`, `hyprsunset`, `awww`
-- **Bar:** Waybar (signal-driven custom modules, zero unnecessary polling)
-- **Custom UI (Quickshell):** on-demand QML panels that exit completely when closed (`wallpicker` with live video support, `osd`, `musicpop` with synced lyrics + `cava` visualizer, `launcher` with built-in calculator, `control` center with palette & opacity controls, `windows` switcher, `notepad`, `clipboard` with image thumbnails, `keybinds`, `capture` with `satty` annotation & OCR, `power`, `calendar`, `emoji`)
-- **Theming:** `matugen` generating Dark & Light Material You palettes (5 schemes: `smart`, `vibrant`, `tonal-spot`, `expressive`, `monochrome`) for 21 targets from the active wallpaper (Hyprland, Waybar, Kitty, Dunst, Hyprlock, Starship, Yazi, btop, GTK 3/4, Qt 5/6, Zen Browser `userChrome`/`userContent` + Pywalfox, Fastfetch, and all Quickshell components)
-- **Browser & Terminal:** Zen Browser (Wayland frosted glass + Intel VAAPI + RAM/NVMe tweaks), Kitty (slanted tab bar), Bash + Starship + `fzf` + `zoxide`, Fastfetch (rounded wallpaper logo), Yazi, Thunar, btop, mpv (Intel VAAPI), `wf-recorder`, `grim` + `slurp`
+- **WM / Session:** Hyprland (`hyprland.lua` with squircle corners, frosted glass blur, smart PiP/dialog rules, live opacity controller & touchpad gestures), `uwsm`, `hyprlock`, `hypridle`, `hyprsunset`, `awww` + `mpvpaper` (auto-pauses animated wallpapers whenever a window is open)
+- **Bar:** Waybar (full-width frosted glass, active workspace pill, signal-driven custom modules, `systemd --user` auto-restart)
+- **Custom UI (Quickshell):** on-demand frosted-glass QML panels that exit completely when closed (`wallpicker` with live video thumbnails, `osd`, `musicpop` with synced lyrics + `cava` visualizer, `launcher` with built-in calculator, `control` center with palette & live opacity sliders, `windows` switcher, `notepad`, `clipboard` with image thumbnails, `keybinds`, `capture` with `satty` annotation & OCR, `power`, `calendar`, `emoji`) + optional editorial `deskclock` (`SUPER + SHIFT + C`)
+- **Theming:** `matugen` generating Dark & Light Material You palettes (5 schemes: `smart`, `vibrant`, `tonal-spot`, `expressive`, `monochrome`) for 24 targets from the active wallpaper (Hyprland, Waybar, Kitty with adaptive light/dark ANSI inks, Dunst, Hyprlock, Starship, Yazi, btop, cava, mpv `uosc`, GTK 3/4, Qt 5/6, Zen Browser `userChrome`/`userContent` + Pywalfox, Fastfetch, and all Quickshell components)
+- **Browser & Terminal:** Zen Browser (Wayland frosted glass + RAM/NVMe tweaks), Kitty (beam cursor trail + slanted tab bar), Bash + Starship + `fzf` + `zoxide`, Vim, Fastfetch (rounded wallpaper logo), Yazi, Thunar, btop, mpv (`uosc` + `thumbfast` + Intel VAAPI), `satty`, `wf-recorder`, `grim` + `slurp`, `tesseract` OCR, Fontconfig polish
 
 ## Structure
 
@@ -71,6 +75,7 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
 | `SUPER + SHIFT + T` | Toggle Dark / Light theme |
 | `SUPER + M` | Music popup with synced lyrics |
 | `SUPER + C` / `SUPER + .` | Clipboard history / Emoji picker |
+| `SUPER + SHIFT + C` | Toggle editorial desktop clock widget |
 | `SUPER + /` | Keybinds cheatsheet (searchable) |
 | `SUPER + B` | Toggle night light (`hyprsunset`) |
 | `SUPER + G` / `SUPER + ALT + ↑/↓` | Toggle Glass/Solid window opacity / Step ±5% |
