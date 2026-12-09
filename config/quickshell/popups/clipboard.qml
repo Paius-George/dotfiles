@@ -3,6 +3,7 @@
 // Type to search, Up/Down to move, Enter or click to paste, Shift+Delete to remove.
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 
@@ -12,7 +13,7 @@ ShellRoot {
         name: "clipboard"
         cardWidth: 540
 
-        property var entries: []       // [{line, id, text, image}]
+        property var entries: []       // [{line, id, text, image, thumb}]
         property string query: ""
         readonly property var filtered: {
             const q = query.toLowerCase();
@@ -39,23 +40,12 @@ ShellRoot {
 
         Process {
             id: lister
-            command: ["cliphist", "list"]
+            command: [Quickshell.env("HOME") + "/.local/bin/clip-list"]
             running: true
             stdout: StdioCollector {
                 onStreamFinished: {
-                    const out = [];
-                    for (const line of text.split("\n")) {
-                        const tab = line.indexOf("\t");
-                        if (tab < 0) continue;
-                        const body = line.slice(tab + 1);
-                        const img = body.match(/^\[\[ binary data (.*) \]\]$/);
-                        out.push({
-                            line, id: line.slice(0, tab),
-                            image: !!img,
-                            text: img ? "Image · " + img[1] : body.replace(/\s+/g, " ").trim()
-                        });
-                    }
-                    pop.entries = out;
+                    try { pop.entries = JSON.parse(text); }
+                    catch (e) { pop.entries = []; }
                 }
             }
         }
@@ -175,17 +165,59 @@ ShellRoot {
                 id: row
                 required property var modelData
                 required property int index
-                width: list.width; height: 40
+                readonly property bool hasThumb: row.modelData.image && row.modelData.thumb !== ""
+                width: list.width; height: hasThumb ? 52 : 40
+
+                Item {
+                    id: thumbBox
+                    visible: row.hasThumb
+                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                    width: 64; height: 38
+
+                    Rectangle {
+                        id: thumbMask
+                        anchors.fill: parent
+                        radius: 6
+                        visible: false
+                        layer.enabled: true
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 6
+                        color: pop.theme.container
+                    }
+
+                    Item {
+                        anchors.fill: parent
+                        layer.enabled: row.hasThumb
+                        layer.effect: MultiEffect { maskEnabled: true; maskSource: thumbMask }
+
+                        Image {
+                            anchors.fill: parent
+                            source: row.hasThumb ? ("file://" + row.modelData.thumb) : ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize: Qt.size(128, 76)
+                        }
+                    }
+                }
 
                 Text {
                     id: kind
+                    visible: !row.hasThumb
                     x: 10; anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.image ? "image" : "content_paste"
                     color: row.index === list.currentIndex ? pop.theme.primary : pop.theme.subtext
                     font { family: "Material Symbols Rounded"; pixelSize: 18 }
                 }
                 Text {
-                    anchors { left: kind.right; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    anchors {
+                        left: row.hasThumb ? thumbBox.right : kind.right
+                        leftMargin: 10
+                        right: parent.right; rightMargin: 10
+                        verticalCenter: parent.verticalCenter
+                    }
                     text: row.modelData.text
                     elide: Text.ElideRight
                     maximumLineCount: 1

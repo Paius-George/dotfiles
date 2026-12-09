@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # popup NAME - toggle ~/.config/quickshell/popups/NAME.qml (clipboard, power,
-# calendar, capture, emoji). Running it again closes it; opening one closes the others.
+# calendar, capture, emoji, keybinds). Running it again closes it; opening one closes the others.
 dir="$HOME/.config/quickshell/popups"
 f="$dir/$1.qml"
-[[ -n ${1:-} && -f $f ]] || { echo "usage: popup clipboard|power|calendar|capture|emoji" >&2; exit 1; }
+[[ -n ${1:-} && -f $f ]] || { echo "usage: popup clipboard|power|calendar|capture|emoji|keybinds" >&2; exit 1; }
 if pkill -f "^(/usr/bin/)?qs -p $f\$"; then exit 0; fi
 pkill -f "^(/usr/bin/)?qs -p $dir/" || true
 exec qs -p "$f"

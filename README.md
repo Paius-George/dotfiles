@@ -6,9 +6,9 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
 
 - **WM / Session:** Hyprland (`hyprland.lua`), `uwsm`, `hyprlock`, `hypridle`, `hyprsunset`, `awww`
 - **Bar & Launcher:** Waybar (signal-driven custom modules, zero unnecessary polling), Wofi
-- **Custom UI (Quickshell):** on-demand QML panels that exit completely when closed (`wallpicker`, `osd`, `musicpop` with synced `lrclib.net` lyrics, plus `clipboard`, `power`, `calendar`, `capture`, `emoji` popups)
+- **Custom UI (Quickshell):** on-demand QML panels that exit completely when closed (`wallpicker`, `osd`, `musicpop` with synced `lrclib.net` lyrics, plus `clipboard` with image thumbnails, `keybinds`, `power`, `calendar`, `capture`, `emoji` popups)
 - **Theming:** `matugen` generating palettes for 17 targets from the active wallpaper (Hyprland, Waybar, Kitty, Wofi, Dunst, Hyprlock, Starship, Yazi, btop, GTK 3/4, Pywalfox, Fastfetch, and all Quickshell components)
-- **Terminal & Tools:** Kitty, Bash + Starship, Fastfetch (rounded wallpaper logo), Yazi, Thunar, btop, mpv (Intel VAAPI), `wf-recorder`, `grim` + `slurp`
+- **Terminal & Tools:** Kitty, Bash + Starship + `fzf` + `zoxide`, Fastfetch (rounded wallpaper logo), Yazi, Thunar, btop, mpv (Intel VAAPI), `wf-recorder`, `grim` + `slurp`
 
 ## Structure
 
@@ -44,6 +44,7 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
    ```bash
    ~/.local/bin/wallpaper /path/to/wallpaper.jpg
    ```
+5. Keep package lists up to date anytime with `sync-pkgs`.
 
 ## Keybinds
 
@@ -59,6 +60,7 @@ Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshe
 | `SUPER + W` / `SHIFT + W` | Wallpaper picker / Random wallpaper |
 | `SUPER + M` | Music popup with synced lyrics |
 | `SUPER + C` / `SUPER + .` | Clipboard history / Emoji picker |
+| `SUPER + /` | Keybinds cheatsheet (searchable) |
 | `SUPER + B` | Toggle night light (`hyprsunset`) |
 | `SUPER + P` | Color picker (`hyprpicker`) |
 | `Print` / `SHIFT + Print` / `SUPER + Print` | Capture menu / Full screen / Area screenshot |

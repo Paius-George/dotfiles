@@ -10,6 +10,22 @@ alias grep='grep --color=auto'
 PS1='[\u@\h \W]\$ '
 export PATH="$HOME/.local/bin:$PATH"
 
+# History: larger buffer, skip duplicates and commands starting with a space
+HISTSIZE=10000
+HISTFILESIZE=20000
+HISTCONTROL=ignoreboth:erasedups
+shopt -s histappend
+
+# fzf: Ctrl+R = fuzzy command history, Ctrl+T = fuzzy file picker, Alt+C = fuzzy cd
+if command -v fzf >/dev/null; then
+    command -v fd >/dev/null && export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+    export FZF_CTRL_T_COMMAND="${FZF_DEFAULT_COMMAND:-}"
+    eval "$(fzf --bash)"
+fi
+
+# zoxide: smarter cd (`z <partial-name>` jumps to frequent folders, `zi` = interactive picker)
+command -v zoxide >/dev/null && eval "$(zoxide init bash)"
+
 # Prompt: starship (themed from the wallpaper by matugen); plain PS1 if missing
 command -v starship >/dev/null && eval "$(starship init bash)"
 

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# sync-pkgs - update ~/dotfiles/packages/{pacman,aur}.txt from installed packages
+set -euo pipefail
+
+DIR="${DOTFILES_DIR:-$HOME/dotfiles}/packages"
+mkdir -p "$DIR"
+
+pacman -Qqen > "$DIR/pacman.txt"
+pacman -Qqem | grep -v -- '-debug$' > "$DIR/aur.txt" || true
+
+printf 'Updated %s (%d pacman, %d AUR)\n' \
+  "$DIR" "$(wc -l < "$DIR/pacman.txt")" "$(wc -l < "$DIR/aur.txt")"
+
+if git -C "${DOTFILES_DIR:-$HOME/dotfiles}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  git -C "${DOTFILES_DIR:-$HOME/dotfiles}" diff --stat -- packages/
+fi

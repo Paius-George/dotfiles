@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""keybinds-list - parse ~/.config/hypr/hyprland.lua into JSON for popups/keybinds.qml."""
+import json
+import os
+import re
+import sys
+
+CFG = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.config/hypr/hyprland.lua")
+
+FALLBACK_DESC = {
+    "terminal": "Open terminal (kitty)",
+    "menu": "App launcher (wofi)",
+    "window.close": "Close active window",
+    "window.fullscreen": "Toggle fullscreen",
+    "window.float": "Toggle floating window",
+    "togglesplit": "Toggle dwindle split direction",
+    "toggle_special": "Toggle scratchpad workspace",
+    "special:scratch": "Move window to scratchpad",
+    "window.drag": "Move window with mouse",
+    "window.resize": "Resize window with mouse",
+    "osd-step volume up": "Volume up (5% tap / 1% hold)",
+    "osd-step volume down": "Volume down (5% tap / 1% hold)",
+    "osd-step volume mute": "Toggle audio mute",
+    "DEFAULT_AUDIO_SOURCE": "Toggle microphone mute",
+    "osd-step brightness up": "Brightness up (5% tap / 1% hold)",
+    "osd-step brightness down": "Brightness down (5% tap / 1% hold)",
+    "playerctl play-pause": "Play / Pause media",
+    "playerctl next": "Next track",
+    "playerctl previous": "Previous track",
+}
+
+KEY_LABELS = {
+    "Return": "Enter",
+    "Escape": "Esc",
+    "period": ".",
+    "slash": "/",
+    "mouse:272": "Left Click",
+    "mouse:273": "Right Click",
+    "XF86AudioRaiseVolume": "Vol +",
+    "XF86AudioLowerVolume": "Vol -",
+    "XF86AudioMute": "Mute",
+    "XF86AudioMicMute": "Mic Mute",
+    "XF86MonBrightnessUp": "Bright +",
+    "XF86MonBrightnessDown": "Bright -",
+    "XF86AudioPlay": "Play/Pause",
+    "XF86AudioNext": "Next",
+    "XF86AudioPrev": "Prev",
+}
+
+
+def clean_keys(expr: str, mod: str) -> str:
+    s = expr.replace("mod .. ", f'"{mod}" .. ')
+    parts = re.findall(r'"([^"]*)"', s)
+    joined = "".join(parts)
+    tokens = [t.strip() for t in joined.split("+") if t.strip()]
+    return " + ".join(KEY_LABELS.get(t, t) for t in tokens)
+
+
+def infer_desc(action: str, comment: str) -> str:
+    if comment:
+        return comment[0].upper() + comment[1:]
+    for needle, label in FALLBACK_DESC.items():
+        if needle in action:
+            return label
+    return action.strip()
+
+
+def split_comment(line: str) -> tuple[str, str]:
+    in_str = False
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if ch == '"' and (i == 0 or line[i - 1] != "\\"):
+            in_str = not in_str
+        elif not in_str and line[i:i + 2] == "--":
+            return line[:i].strip(), line[i + 2:].strip()
+        i += 1
+    return line.strip(), ""
+
+
+def main() -> None:
+    try:
+        text = open(CFG, encoding="utf-8").read()
+    except OSError:
+        json.dump([], sys.stdout)
+        return
+
+    mod_m = re.search(r'local\s+mod\s*=\s*"([^"]+)"', text)
+    mod = mod_m.group(1) if mod_m else "SUPER"
+
+    items = []
+    in_keybinds = False
+    cat = "General"
+
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line == "-- Keybinds":
+            in_keybinds = True
+            continue
+        if in_keybinds and line == "-- Window rules":
+            break
+        if not in_keybinds or not line:
+            continue
+
+        # Category headers inside Keybinds section
+        if line.startswith("-- "):
+            hdr = line[3:].strip()
+            if hdr.startswith("Apps"):
+                cat = "Apps"
+            elif hdr.startswith("Windows"):
+                cat = "Windows"
+            elif hdr.startswith("System"):
+                cat = "System"
+            elif hdr.startswith("Focus"):
+                cat = "Navigation"
+                items.append({"cat": cat, "keys": f"{mod} + Arrows / H J K L", "desc": "Move focus"})
+                items.append({"cat": cat, "keys": f"{mod} + SHIFT + Arrows / H J K L", "desc": "Swap window"})
+            elif hdr.startswith("Workspaces"):
+                cat = "Workspaces"
+                items.append({"cat": cat, "keys": f"{mod} + 1..0", "desc": "Switch to workspace 1-10"})
+                items.append({"cat": cat, "keys": f"{mod} + SHIFT + 1..0", "desc": "Move window to workspace 1-10"})
+            elif hdr.startswith("Scratchpad"):
+                cat = "Workspaces"
+            elif hdr.startswith("Mouse"):
+                cat = "Mouse"
+            elif hdr.startswith("Media"):
+                cat = "Media"
+            continue
+
+        if not line.startswith("hl.bind("):
+            continue
+        # Skip loop-generated binds (already summarized) and key-release helper binds
+        if ".. key" in line or "on_release" in line:
+            continue
+
+        code, comment = split_comment(line)
+
+        m = re.match(r'^hl\.bind\(\s*([^,]+),\s*(.+?)\)\s*$', code)
+        if not m:
+            continue
+        key_expr, action = m.group(1), m.group(2)
+        keys = clean_keys(key_expr, mod)
+        if not keys:
+            continue
+        items.append({"cat": cat, "keys": keys, "desc": infer_desc(action, comment)})
+
+    # Input extras from earlier in the file
+    if "grp:alt_shift_toggle" in text:
+        items.append({"cat": "Input", "keys": "Alt + Shift", "desc": "Switch keyboard layout (US / RO)"})
+    if 'action = "workspace"' in text:
+        items.append({"cat": "Input", "keys": "3-finger swipe", "desc": "Switch workspace on touchpad"})
+
+    json.dump(items, sys.stdout, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()

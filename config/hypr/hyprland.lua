@@ -113,7 +113,7 @@ end
 hl.layer_rule({ name = "wallpicker", match = { namespace = "^wallpicker$" }, no_anim = true })
 hl.layer_rule({ name = "osd",        match = { namespace = "^osd" },         no_anim = true }) -- osd + osd-trigger
 hl.layer_rule({ name = "musicpop",   match = { namespace = "^musicpop$" },   no_anim = true })
-hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji)$" }, no_anim = true })
+hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds)$" }, no_anim = true })
 
 ------------------------------------------------------------
 -- Input
@@ -170,6 +170,7 @@ hl.bind(mod .. " + B",         hl.dsp.exec_cmd(bin .. "nightlight toggle"))  -- 
 hl.bind(mod .. " + M",         hl.dsp.exec_cmd(bin .. "musicpop"))           -- music popup with lyrics
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd(bin .. "popup clipboard"))    -- clipboard history
 hl.bind(mod .. " + period",    hl.dsp.exec_cmd(bin .. "popup emoji"))        -- emoji picker
+hl.bind(mod .. " + slash",     hl.dsp.exec_cmd(bin .. "popup keybinds"))     -- keybinds cheatsheet
 hl.bind(mod .. " + X",         hl.dsp.exec_cmd(bin .. "popup power"))        -- power menu
 
 -- Focus: arrows or h/j/k/l (vim style)
