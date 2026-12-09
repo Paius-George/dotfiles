@@ -17,13 +17,13 @@ user_pref("browser.cache.memory.capacity", 262144); // 256 MiB
 user_pref("browser.sessionstore.interval", 60000);  // save session every 60s instead of 15s
 
 // ------------------------------------------------------------
-// GPU / Intel VAAPI hardware video decoding & WebRender
+// GPU / WebRender (let Zen/Firefox pick safe Wayland VAAPI defaults on Intel)
 // ------------------------------------------------------------
 user_pref("gfx.webrender.all", true);
-user_pref("gfx.webrender.compositor.force-enabled", true);
-user_pref("widget.dmabuf.force-enabled", true);
+user_pref("gfx.webrender.compositor.force-enabled", false);
+user_pref("widget.dmabuf.force-enabled", false);
 user_pref("media.ffmpeg.vaapi.enabled", true);
-user_pref("media.hardware-video-decoding.force-enabled", true);
+user_pref("media.hardware-video-decoding.force-enabled", false);
 user_pref("media.rdd-ffmpeg.enabled", true);
 user_pref("media.av1.enabled", true);
 
