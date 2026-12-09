@@ -54,7 +54,7 @@ PanelWindow {
         width: win.cardWidth
         height: body.childrenRect.height + 2 * win.padding
         x: (win.width - width) / 2
-        y: win.place === "top" ? (shown ? 46 : 26) : (win.height - height) / 2 + (shown ? 0 : 16)
+        y: win.place === "top" ? (shown ? 36 : 20) : (win.height - height) / 2 + (shown ? 0 : 16)
         radius: 18
         color: Qt.alpha(win.theme.surface, 0.88)
         border.width: 1

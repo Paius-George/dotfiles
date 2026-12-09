@@ -62,9 +62,9 @@ end)
 ------------------------------------------------------------
 hl.config({
     general = {
-        gaps_in     = 5,
-        gaps_out    = 8,
-        float_gaps  = 8,
+        gaps_in     = 4,
+        gaps_out    = 6,
+        float_gaps  = 6,
         border_size = 2,
         -- thin accent gradient on the focused window only
         col = {

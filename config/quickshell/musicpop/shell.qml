@@ -205,7 +205,7 @@ ShellRoot {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.rightMargin: 8
-            anchors.topMargin: shown ? 46 : 24
+            anchors.topMargin: shown ? 36 : 16
             radius: 18
             color: Qt.alpha(theme.surface, 0.86)
             border.width: 1
