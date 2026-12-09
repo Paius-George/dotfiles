@@ -31,6 +31,12 @@ ShellRoot {
             deleter.running = true;
         }
 
+        function wipe() {
+            if (entries.length === 0) return;
+            deleter.command = ["cliphist", "wipe"];
+            deleter.running = true;
+        }
+
         Process {
             id: lister
             command: ["cliphist", "list"]
@@ -65,11 +71,35 @@ ShellRoot {
                 color: pop.theme.text
                 font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true }
             }
-            Text {
+            Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                text: pop.filtered.length + " items"
-                color: pop.theme.subtext
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                spacing: 10
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: pop.filtered.length + " items"
+                    color: pop.theme.subtext
+                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                }
+                Rectangle {
+                    visible: pop.entries.length > 0
+                    width: clearLabel.implicitWidth + 14; height: 22
+                    radius: 8
+                    color: clearMouse.containsMouse ? pop.theme.containerHigh : pop.theme.container
+                    Text {
+                        id: clearLabel
+                        anchors.centerIn: parent
+                        text: "Clear"
+                        color: clearMouse.containsMouse ? pop.theme.primary : pop.theme.subtext
+                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                    }
+                    MouseArea {
+                        id: clearMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: pop.wipe()
+                    }
+                }
             }
         }
 

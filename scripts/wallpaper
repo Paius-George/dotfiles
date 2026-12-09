@@ -15,7 +15,7 @@ case "${1:-}" in
   "")
     # Visual picker (Quickshell); pressing again closes it. Fallback: wofi list
     if command -v qs >/dev/null; then
-      pkill -f "qs -p $HOME/.config/quickshell/wallpicker" && exit 0
+      pkill -f "^(/usr/bin/)?qs -p $HOME/.config/quickshell/wallpicker\$" && exit 0
       exec qs -p "$HOME/.config/quickshell/wallpicker"
     fi
     pick=$(list | xargs -rd '\n' -n1 basename | wofi --dmenu --prompt "Wallpaper" --insensitive) || exit 0
