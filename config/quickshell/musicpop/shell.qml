@@ -205,11 +205,11 @@ ShellRoot {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.rightMargin: 8
-            anchors.topMargin: shown ? 36 : 16
-            radius: 16
-            color: theme.surface
+            anchors.topMargin: shown ? 46 : 24
+            radius: 18
+            color: Qt.alpha(theme.surface, 0.86)
             border.width: 1
-            border.color: Qt.alpha(theme.outline, 0.6)
+            border.color: Qt.alpha(theme.outline, 0.55)
             clip: true
 
             property bool shown: false

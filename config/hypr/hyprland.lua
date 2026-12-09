@@ -62,9 +62,9 @@ end)
 ------------------------------------------------------------
 hl.config({
     general = {
-        gaps_in     = 4,
-        gaps_out    = 6,
-        float_gaps  = 6,
+        gaps_in     = 5,
+        gaps_out    = 8,
+        float_gaps  = 8,
         border_size = 2,
         -- thin accent gradient on the focused window only
         col = {
@@ -132,26 +132,28 @@ hl.config({
 -- Animations: elastic overshoot on window open/workspace switch, crisp easeOutQuint on moves/fades
 hl.curve("serp",   { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
 hl.curve("smooth", { type = "bezier", points = { {0.22, 1.0}, {0.36, 1.0} } })
-hl.animation({ leaf = "global",              enabled = true, speed = 5, bezier = "smooth" })
-hl.animation({ leaf = "windows",             enabled = true, speed = 5, bezier = "serp",   style = "popin 82%" })
-hl.animation({ leaf = "windowsOut",          enabled = true, speed = 4, bezier = "smooth", style = "popin 85%" })
-hl.animation({ leaf = "windowsMove",         enabled = true, speed = 4, bezier = "smooth" })
-hl.animation({ leaf = "border",              enabled = true, speed = 5, bezier = "smooth" })
-hl.animation({ leaf = "layers",              enabled = true, speed = 4, bezier = "smooth", style = "fade" })
-hl.animation({ leaf = "fade",                enabled = true, speed = 4, bezier = "smooth" })
-hl.animation({ leaf = "workspaces",          enabled = true, speed = 5, bezier = "serp",   style = "slide" })
-hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 4, bezier = "smooth", style = "fade" })
-hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 4, bezier = "smooth", style = "fade" })
+hl.curve("linear", { type = "bezier", points = { {0.0, 0.0},  {1.0, 1.0} } })
+hl.animation({ leaf = "global",              enabled = true, speed = 5,  bezier = "smooth" })
+hl.animation({ leaf = "windows",             enabled = true, speed = 5,  bezier = "serp",   style = "popin 82%" })
+hl.animation({ leaf = "windowsOut",          enabled = true, speed = 4,  bezier = "smooth", style = "popin 85%" })
+hl.animation({ leaf = "windowsMove",         enabled = true, speed = 4,  bezier = "smooth" })
+hl.animation({ leaf = "border",              enabled = true, speed = 5,  bezier = "smooth" })
+hl.animation({ leaf = "borderangle",         enabled = true, speed = 80, bezier = "linear", style = "loop" })
+hl.animation({ leaf = "layers",              enabled = true, speed = 4,  bezier = "smooth", style = "fade" })
+hl.animation({ leaf = "fade",                enabled = true, speed = 4,  bezier = "smooth" })
+hl.animation({ leaf = "workspaces",          enabled = true, speed = 5,  bezier = "serp",   style = "slide" })
+hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 4,  bezier = "smooth", style = "fade" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 4,  bezier = "smooth", style = "fade" })
 
--- Blur on layers (bar, notifications); ignore_alpha = skip fully transparent areas
+-- Blur on layers (floating Waybar islands & frosted Dunst notifications); ignore_alpha skips gaps
 for _, ns in ipairs({ "waybar", "notifications" }) do
-    hl.layer_rule({ name = "blur-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.1 })
+    hl.layer_rule({ name = "blur-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.2 })
 end
 
--- Quickshell overlays: self-animated (no Hyprland slide/fade); popups use frosted glass blur
+-- Quickshell overlays: self-animated (no Hyprland slide/fade); popups & musicpop use frosted glass blur
 hl.layer_rule({ name = "wallpicker", match = { namespace = "^wallpicker$" }, no_anim = true })
 hl.layer_rule({ name = "osd",        match = { namespace = "^osd" },         no_anim = true }) -- osd + osd-trigger
-hl.layer_rule({ name = "musicpop",   match = { namespace = "^musicpop$" },   no_anim = true })
+hl.layer_rule({ name = "musicpop",   match = { namespace = "^musicpop$" },   no_anim = true, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad)$" }, no_anim = true, blur = true, ignore_alpha = 0.2 })
 
 ------------------------------------------------------------

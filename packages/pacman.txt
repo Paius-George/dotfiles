@@ -9,6 +9,7 @@ bluez-utils
 brightnessctl
 btop
 btrfs-progs
+cava
 cliphist
 dmidecode
 dnsmasq
@@ -55,9 +56,12 @@ power-profiles-daemon
 python-gobject
 qemu-desktop
 qt5-wayland
+qt5ct
 qt6-wayland
+qt6ct
 quickshell
 ripgrep
+satty
 slurp
 smartmontools
 sof-firmware
