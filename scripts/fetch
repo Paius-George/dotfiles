@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# fetch - fastfetch sized to the terminal width, so nothing wraps:
+#   >= 78 columns: big wallpaper logo | 64-77 (half screen): small logo
+#   42-63: text only | narrower: nothing.  (FETCH_COLS overrides, for testing)
+cols=${FETCH_COLS:-$(tput cols 2>/dev/null || echo 80)}
+if   (( cols >= 78 )); then exec fastfetch
+elif (( cols >= 64 )); then exec fastfetch --logo-width 16 --logo-height 7
+elif (( cols >= 42 )); then exec fastfetch --logo none
+fi

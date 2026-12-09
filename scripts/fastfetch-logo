@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# fastfetch-logo - make the fastfetch logo from the current wallpaper:
+# a 512x512 center crop with rounded corners, saved as PNG (kitty shows PNG directly).
+# Run by matugen (post_hook of the fastfetch template) on every wallpaper change.
+set -euo pipefail
+src=$(readlink -f "$HOME/.cache/wallpaper/current")
+out="$HOME/.cache/wallpaper/fastfetch.png"
+r=56   # corner radius in px
+ffmpeg -loglevel error -y -i "$src" -frames:v 1 -vf "
+  scale=512:512:force_original_aspect_ratio=increase,crop=512:512,format=rgba,
+  geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(abs(W/2-X),W/2-$r)*gt(abs(H/2-Y),H/2-$r),if(lte(hypot($r-(W/2-abs(W/2-X)),$r-(H/2-abs(H/2-Y))),$r),255,0),255)'
+" "$out.tmp.png" && mv "$out.tmp.png" "$out"

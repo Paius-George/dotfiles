@@ -1,0 +1,80 @@
+# ~/.config/matugen/config.toml
+# Run by ~/.local/bin/wallpaper: generates app colors from the wallpaper.
+# Template syntax: {{colors.<nume>.default.hex}} / .hex_stripped / .rgba
+
+[config]
+
+[templates.waybar]
+input_path  = "~/.config/matugen/templates/waybar.css"
+output_path = "~/.config/waybar/colors.css"
+post_hook   = "pkill -SIGUSR2 -x waybar || true"
+
+[templates.kitty]
+input_path  = "~/.config/matugen/templates/kitty.conf"
+output_path = "~/.config/kitty/colors.conf"
+post_hook   = "pkill -SIGUSR1 -x kitty || true"
+
+[templates.wofi]
+input_path  = "~/.config/matugen/templates/wofi.css"
+output_path = "~/.config/wofi/style.css"
+
+[templates.dunst]
+input_path  = "~/.config/matugen/templates/dunstrc"
+output_path = "~/.config/dunst/dunstrc"
+post_hook   = "dunstctl reload >/dev/null 2>&1 || true"
+
+[templates.hyprlock]
+input_path  = "~/.config/matugen/templates/hyprlock.conf"
+output_path = "~/.config/hypr/hyprlock.conf"
+
+[templates.btop]
+input_path  = "~/.config/matugen/templates/btop.theme"
+output_path = "~/.config/btop/themes/matugen.theme"
+
+[templates.wallpicker]
+input_path  = "~/.config/matugen/templates/wallpicker-theme.qml"
+output_path = "~/.config/quickshell/wallpicker/Theme.qml"
+
+[templates.osd]
+input_path  = "~/.config/matugen/templates/osd-theme.qml"
+output_path = "~/.config/quickshell/osd/Theme.qml"
+
+[templates.musicpop]
+input_path  = "~/.config/matugen/templates/musicpop-theme.qml"
+output_path = "~/.config/quickshell/musicpop/Theme.qml"
+
+[templates.popups]
+input_path  = "~/.config/matugen/templates/popups-theme.qml"
+output_path = "~/.config/quickshell/popups/Theme.qml"
+
+[templates.fastfetch]
+input_path  = "~/.config/matugen/templates/fastfetch.jsonc"
+output_path = "~/.config/fastfetch/config.jsonc"
+post_hook   = "~/.local/bin/fastfetch-logo"
+
+[templates.hypr-colors]
+input_path  = "~/.config/matugen/templates/hypr-colors.lua"
+output_path = "~/.config/hypr/colors.lua"
+post_hook   = "hyprctl reload >/dev/null"
+
+[templates.starship]
+input_path  = "~/.config/matugen/templates/starship.toml"
+output_path = "~/.config/starship.toml"
+
+[templates.yazi]
+input_path  = "~/.config/matugen/templates/yazi-theme.toml"
+output_path = "~/.config/yazi/theme.toml"
+
+[templates.gtk3]
+input_path  = "~/.config/matugen/templates/gtk.css"
+output_path = "~/.config/gtk-3.0/gtk.css"
+
+[templates.gtk4]
+input_path  = "~/.config/matugen/templates/gtk.css"
+output_path = "~/.config/gtk-4.0/gtk.css"
+
+# pywal-format palette for Pywalfox (LibreWolf theme); pushed to the browser on change
+[templates.pywalfox]
+input_path  = "~/.config/matugen/templates/pywal-colors.json"
+output_path = "~/.cache/wal/colors.json"
+post_hook   = "command -v pywalfox >/dev/null && pywalfox update >/dev/null 2>&1; true"

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# record area|screen|stop|toggle|status - screen recording with wf-recorder.
+# Saves to ~/Videos/Recordings with desktop audio; hardware (VAAPI) encoding on
+# the Intel GPU, falling back to software if that fails. Starting while a
+# recording runs stops it. `status` prints JSON for the Waybar module.
+set -euo pipefail
+state="${XDG_RUNTIME_DIR:-/tmp}/record.file"
+log="${XDG_RUNTIME_DIR:-/tmp}/record.log"
+
+running() { pgrep -x wf-recorder >/dev/null; }
+refresh_bar() { pkill -RTMIN+9 -x waybar 2>/dev/null || true; }
+
+stop() {
+  pkill -INT -x wf-recorder || true
+  for _ in $(seq 50); do running || break; sleep 0.1; done
+  local f; f=$(cat "$state" 2>/dev/null || true); rm -f "$state"
+  refresh_bar
+  [[ -n $f && -s $f ]] && notify-send -u low "Recording saved" "$(basename "$f")"
+}
+
+start() {
+  local geom=()
+  case $1 in
+    area)   g=$(slurp -d) || exit 0; geom=(-g "$g") ;;
+    screen) ;;
+  esac
+  local dir="$HOME/Videos/Recordings"; mkdir -p "$dir"
+  local file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
+  local sink; sink=$(wpctl inspect @DEFAULT_AUDIO_SINK@ | sed -n 's/.*node\.name = "\(.*\)"/\1/p')
+  local audio=(); [[ -n $sink ]] && audio=(--audio="$sink.monitor")
+
+  setsid -f wf-recorder "${geom[@]}" "${audio[@]}" -c h264_vaapi -d /dev/dri/renderD128 -f "$file" >"$log" 2>&1 </dev/null
+  sleep 1
+  if ! running; then   # VAAPI failed: software encoding
+    rm -f "$file"
+    setsid -f wf-recorder "${geom[@]}" "${audio[@]}" -f "$file" >"$log" 2>&1 </dev/null
+    sleep 0.5
+  fi
+  if running; then
+    echo "$file" > "$state"; refresh_bar
+  else
+    notify-send -u critical "Recording failed" "See $log"
+  fi
+}
+
+case ${1:-toggle} in
+  stop)   running && stop; exit 0 ;;
+  status)
+    if running; then echo '{"text":"󰑊 REC","class":"recording","tooltip":"Recording - click to stop (SUPER+R)"}'
+    else echo '{"text":""}'; fi ;;
+  toggle|area) if running; then stop; else start area; fi ;;
+  screen)      if running; then stop; else start screen; fi ;;
+  *) echo "usage: record area|screen|stop|toggle|status" >&2; exit 1 ;;
+esac

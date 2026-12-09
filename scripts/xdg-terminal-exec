@@ -1,0 +1,7 @@
+#!/bin/sh
+# xdg-terminal-exec - the default terminal for apps marked Terminal=true
+# (yazi, btop, ... from wofi or "open folder" requests). GLib/GIO looks for
+# this command in PATH; without it, it can't find kitty and nothing opens.
+[ "$1" = "--" ] || [ "$1" = "-e" ] && shift
+if [ $# -eq 0 ]; then exec kitty; fi
+exec kitty -e "$@"

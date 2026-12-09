@@ -1,0 +1,188 @@
+// Waybar V7.2 by HANCORE-linux (github.com/HANCORE-linux/waybar-themes)
+// adapted for Arch + Hyprland without Omarchy
+{
+  "exclusive": true,
+  "reload_style_on_change": true,
+  "position": "top",
+  "spacing": 0,
+  "height": 0,
+
+  "modules-left": ["custom/arch", "custom/separator", "hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": [
+    "custom/recording",
+    "mpris",
+    "idle_inhibitor",
+    "custom/updatespacman",
+    "custom/separator",
+    "bluetooth",
+    "backlight",
+    "custom/nightlight",
+    "power-profiles-daemon",
+    "pulseaudio",
+    "network",
+    "memory",
+    "cpu",
+    "battery",
+    "custom/separator2",
+    "tray",
+    "custom/power"
+  ],
+
+  // Red "REC" while ~/.local/bin/record runs; hidden otherwise. No polling: signal 9.
+  "custom/recording": {
+    "exec": "~/.local/bin/record status",
+    "return-type": "json",
+    "signal": 9,
+    "on-click": "~/.local/bin/record stop"
+  },
+
+  "custom/power": {
+    "format": "⏻",
+    "tooltip-format": "Power menu (SUPER + X)",
+    "on-click": "~/.local/bin/popup power"
+  },
+
+  "custom/arch": {
+    "format": "",
+    "on-click": "wofi --show drun --define=drun-launch=true",
+    "on-click-right": "uwsm app -- kitty",
+    "tooltip-format": "Apps (SUPER + D)\nRight click: terminal"
+  },
+
+  "hyprland/workspaces": {
+    "disable-scroll": true,
+    "all-outputs": true,
+    "cursor": true,
+    "format": "{icon}",
+    "format-icons": {
+      "1": "一", "2": "二", "3": "三", "4": "四", "5": "五",
+      "6": "六", "7": "七", "8": "八", "9": "九", "10": "十"
+    },
+    "persistent-workspaces": { "*": 10 }
+  },
+
+  "custom/separator": { "format": "|", "tooltip": false },
+
+  // original theme: a script ran every 2s (~5% CPU); now a static separator
+  "custom/separator2": { "format": "|", "tooltip": false },
+
+  "clock": {
+    // dimmed date via alpha, so it follows the theme colors (no fixed hex)
+    "format": "{0:%H:%M} <span alpha='45%'>| <i>{0:%d %A}</i></span>",
+    "on-click": "~/.local/bin/popup calendar",
+    "tooltip-format": "Click: calendar"
+  },
+
+  "mpris": {
+    "format": " {dynamic}",
+    "format-paused": "{status_icon} {dynamic}",
+    "interval": 5,
+    "dynamic-order": ["artist", "position", "length"],
+    "dynamic-importance-order": ["position", "length", "artist"],
+    "tooltip-format": "{player} ({status}):\n{artist} - {title}",
+    "status-icons": { "paused": "󰝛" },
+    "ignored-players": [],   // show music from browsers too (Zen)
+    "on-click": "~/.local/bin/musicpop"
+  },
+
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "tooltip-format-activated": "Stay Awake: ON",
+    "tooltip-format-deactivated": "Stay Awake: OFF",
+    "format-icons": { "activated": "󰛨", "deactivated": "󰛩" }
+  },
+
+  "custom/updatespacman": {
+    "format": "{}{icon}",
+    "return-type": "json",
+    "format-icons": { "has-updates": "󰏖", "updated": "" },
+    "exec-if": "which waybar-module-pacman-updates",
+    "exec": "waybar-module-pacman-updates --no-zero-output",
+    "on-click": "uwsm app -- kitty --class=tui-float -e yay"
+  },
+
+  "bluetooth": {
+    "format": "",
+    "format-disabled": "󰂲",
+    "format-connected": "󰂱",
+    "tooltip-format": "Devices connected: {num_connections}",
+    "on-click": "uwsm app -- kitty --class=tui-float -e bluetui"
+  },
+
+  "backlight": {
+    "device": "intel_backlight",
+    "format": "{icon}",
+    "tooltip-format": "{percent}%",
+    "format-icons": ["󰃞", "󰃝", "󰃟", "󰃠"],
+    "scroll-step": 1,
+    "min-length": 2
+  },
+
+  // Blue light filter toggle (~/.local/bin/nightlight). No polling: refreshed via signal 8.
+  "custom/nightlight": {
+    "exec": "~/.local/bin/nightlight status",
+    "return-type": "json",
+    "signal": 8,
+    "on-click": "~/.local/bin/nightlight toggle"
+  },
+
+  "power-profiles-daemon": {
+    "format": "{icon}",
+    "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
+    "tooltip": true,
+    "format-icons": { "performance": "", "balanced": "", "power-saver": "" }
+  },
+
+  "pulseaudio": {
+    "format": "{icon}",
+    "format-muted": "",
+    "format-icons": { "default": ["", "", ""] },
+    "tooltip-format": "Playing at {volume}%",
+    "scroll-step": 5,
+    "on-click": "uwsm app -- kitty --class=tui-float -e wiremix",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+
+  "network": {
+    "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+    "format": "{icon} {essid}",
+    "format-wifi": "{icon} {essid}",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰤮",
+    "tooltip-format-wifi": "{essid} ({frequency} GHz)\n⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
+    "tooltip-format-ethernet": "⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
+    "tooltip-format-disconnected": "Disconnected",
+    "interval": 3,
+    "on-click": "uwsm app -- kitty --class=tui-float -e nmtui"
+  },
+
+  "memory": {
+    "interval": 2,
+    "format": " {used:0.1f}G",
+    "tooltip-format": "{used}GiB used of {total}GiB",
+    "on-click": "uwsm app -- kitty --class=tui-float -e btop"
+  },
+
+  "cpu": {
+    "interval": 10,
+    "format": " {usage:02}%",
+    "on-click": "uwsm app -- kitty --class=tui-float -e btop"
+  },
+
+  "battery": {
+    "format": "{icon} {capacity}%",
+    "format-plugged": " {capacity}%",
+    "format-full": "󰂅 {capacity}%",
+    "format-icons": {
+      "charging": ["󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"],
+      "default":  ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
+    },
+    "tooltip-format-discharging": "{timeTo}",
+    "tooltip-format-charging": "{timeTo}",
+    "interval": 5,
+    "states": { "warning": 20, "critical": 10 }
+  },
+
+  "tray": { "icon-size": 14, "spacing": 4 }
+}

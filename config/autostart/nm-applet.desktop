@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Network (nm-applet)
+# disabled: Waybar has its own network module (click opens nmtui)
+Hidden=true

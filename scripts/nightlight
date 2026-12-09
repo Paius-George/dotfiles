@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# nightlight [toggle|on|off|status] - blue light filter via hyprsunset.
+# On = hyprsunset runs and holds the color temperature; off = it is killed,
+# so nothing stays in RAM and Hyprland restores normal colors.
+# `status` prints JSON for the Waybar module.
+set -euo pipefail
+
+TEMP=4000   # Kelvin; lower = warmer (6500 = neutral)
+
+running() { pgrep -x hyprsunset >/dev/null; }
+refresh_bar() { pkill -RTMIN+8 -x waybar 2>/dev/null || true; }
+
+case "${1:-toggle}" in
+  on)     running || { uwsm app -- hyprsunset -t "$TEMP" >/dev/null 2>&1 & disown; sleep 0.2; } ;;
+  off)    pkill -x hyprsunset 2>/dev/null || true ;;
+  toggle) if running; then "$0" off; else "$0" on; fi; exit 0 ;;
+  status)
+    if running; then
+      echo '{"text":"󰖔","class":"on","tooltip":"Night light: on ('"$TEMP"'K)"}'
+    else
+      echo '{"text":"󰖙","class":"off","tooltip":"Night light: off"}'
+    fi
+    exit 0 ;;
+esac
+refresh_bar

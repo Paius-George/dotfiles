@@ -1,0 +1,10 @@
+# Session environment, loaded by uwsm at login (also exported to systemd --user).
+
+# No accessibility bus (at-spi): it only serves screen readers, which aren't used here.
+# Tells GTK 3 / GTK 4 apps not to start or wait for it. Remove to bring it back.
+export NO_AT_BRIDGE=1
+export GTK_A11Y=none
+
+# Cursor theme (bibata-cursor-theme-bin), same as in GTK settings
+export XCURSOR_THEME=Bibata-Modern-Classic
+export XCURSOR_SIZE=24

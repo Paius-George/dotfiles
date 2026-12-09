@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# osd-step volume|brightness up|down|mute|release
+# Bound to the media keys: "up"/"down" on press (auto-repeating), "release" on key-up.
+# The first call after a release is a tap and moves 5%; calls without a release
+# in between are auto-repeats of a held key and move 1% each. No timing guesswork.
+# Then makes sure the OSD runs (it shows the change itself and quits when hidden).
+set -euo pipefail
+
+kind=$1 dir=$2
+held="${XDG_RUNTIME_DIR:-/tmp}/osd-step-$kind.held"
+osd="$HOME/.config/quickshell/osd"
+
+if [[ $dir == release ]]; then
+  rm -f "$held"
+  exit 0
+fi
+
+if [[ $dir == mute ]]; then
+  wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+else
+  if [[ -e $held ]]; then step=1; else step=5; touch "$held"; fi
+  [[ $dir == up ]] && sign=+ || sign=-
+  case $kind in
+    volume)     wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ "${step}%${sign}" ;;
+    brightness) brightnessctl -q -n2 set "${step}%${sign}" ;;
+  esac
+fi
+
+# Show the OSD, starting it if it isn't running. Volume and brightness changes
+# are picked up by the OSD itself (PipeWire / sysfs), so no IPC call is needed.
+# The lock only guards the start (a held key fires ~35x/s); -w: never queue up.
+pgrep -f "^(/usr/bin/)?qs -p $osd\$" >/dev/null && exit 0
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/osd-step.lock"
+flock -w 0.5 9 || exit 0
+pgrep -f "^(/usr/bin/)?qs -p $osd\$" >/dev/null && exit 0
+# 9>&- : the OSD must not inherit (and hold) the lock for its whole life
+setsid -f qs -p "$osd" >/dev/null 2>&1 </dev/null 9>&-
+sleep 0.3   # let it register before the next repeat checks

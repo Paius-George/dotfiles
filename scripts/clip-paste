@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# clip-paste - put stdin on the clipboard and paste it into the focused window.
+# Terminals paste with Ctrl+Shift+V, everything else with Ctrl+V.
+set -euo pipefail
+wl-copy
+sleep 0.15
+class=$(hyprctl activewindow -j 2>/dev/null | python3 -I -c 'import json,sys
+try: print(json.load(sys.stdin).get("class", ""))
+except Exception: pass')
+case ${class,,} in
+  ""|*wallpicker*) exit 0 ;;                                   # nothing focused: just copy
+  kitty|*term*|alacritty|foot|wezterm*) mods="CTRL SHIFT" ;;
+  *) mods="CTRL" ;;
+esac
+hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"$mods\", key = \"V\" })" >/dev/null

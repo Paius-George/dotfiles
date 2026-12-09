@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# colorpick - pick a color anywhere on screen (hyprpicker), copy its hex code
+set -euo pipefail
+color=$(hyprpicker -f hex -n 2>/dev/null) || exit 0
+[[ -n $color ]] || exit 0
+printf '%s' "$color" | wl-copy
+# a small swatch for the notification icon
+icon="${XDG_RUNTIME_DIR:-/tmp}/colorpick.svg"
+printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="%s"/></svg>' "$color" > "$icon"
+notify-send -u low -i "$icon" "Color copied" "$color"

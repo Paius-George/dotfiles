@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# wallpaper - set the wallpaper and recolor the system (matugen)
+#   wallpaper            -> visual picker (Quickshell), wofi fallback
+#   wallpaper <fisier>   -> set this file directly
+#   wallpaper --random   -> a random one
+set -euo pipefail
+
+DIR="$HOME/Pictures/Wallpapers"
+CURRENT="$HOME/.cache/wallpaper/current"   # symlink to the active wallpaper
+mkdir -p "$(dirname "$CURRENT")"
+
+list() { find "$DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) | sort; }
+
+case "${1:-}" in
+  "")
+    # Visual picker (Quickshell); pressing again closes it. Fallback: wofi list
+    if command -v qs >/dev/null; then
+      pkill -f "qs -p $HOME/.config/quickshell/wallpicker" && exit 0
+      exec qs -p "$HOME/.config/quickshell/wallpicker"
+    fi
+    pick=$(list | xargs -rd '\n' -n1 basename | wofi --dmenu --prompt "Wallpaper" --insensitive) || exit 0
+    img="$DIR/$pick" ;;
+  --random)
+    img=$(list | shuf -n1) ;;
+  *)
+    img=$(realpath "$1") ;;
+esac
+[[ -f "$img" ]] || { notify-send -u critical "Wallpaper" "Not found: $img"; exit 1; }
+
+# Random Serpantinum-like transition, starting from the cursor position
+pos=$(python3 -I -c '
+import json, subprocess as sp
+m = next(m for m in json.loads(sp.check_output(["hyprctl", "-j", "monitors"])) if m["focused"])
+x, y = map(float, sp.check_output(["hyprctl", "cursorpos"], text=True).split(","))
+w, h = m["width"] / m["scale"], m["height"] / m["scale"]
+px, py = (x - m["x"]) / w, 1 - (y - m["y"]) / h   # awww measures y from the bottom
+print(f"{px:.3f},{py:.3f}")
+' 2>/dev/null || echo center)
+trans=$(printf '%s\n' grow outer wipe wave center | shuf -n1)
+pgrep -x awww-daemon >/dev/null || { uwsm app -- awww-daemon & sleep 0.5; }
+awww img "$img" --transition-type "$trans" --transition-pos "${pos:-center}" \
+     --transition-duration 1.2 --transition-fps 60
+
+ln -sf "$img" "$CURRENT"
+
+# History for the picker's History filter (most recent first, unique, max 50)
+HIST="$HOME/.cache/wallpaper/history"
+{ echo "$img"; grep -vxF "$img" "$HIST" 2>/dev/null || true; } | head -50 > "$HIST.tmp" && mv "$HIST.tmp" "$HIST"
+
+# Colors: scheme-smart = palette from the image, or monochrome if it is black & white
+matugen image "$img" -t scheme-smart --prefer saturation -q
+
+notify-send -u low -i "$img" "Wallpaper" "$(basename "$img")"

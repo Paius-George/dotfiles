@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# screenshot area|window|screen - save to ~/Pictures/Screenshots and copy to clipboard
+set -euo pipefail
+dir="$HOME/Pictures/Screenshots"; mkdir -p "$dir"
+file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+
+# boxes of the windows on the visible workspaces, in slurp's "x,y wxh" format
+windows() {
+  hyprctl monitors -j > "${XDG_RUNTIME_DIR:-/tmp}/ss-mon.json"
+  hyprctl clients -j | python3 -I -c '
+import json, os, sys
+mons = json.load(open(os.environ.get("XDG_RUNTIME_DIR", "/tmp") + "/ss-mon.json"))
+visible = {m["activeWorkspace"]["id"] for m in mons} | {m["specialWorkspace"].get("id") for m in mons if m["specialWorkspace"].get("id")}
+for c in json.load(sys.stdin):
+    if c["workspace"]["id"] in visible and c["mapped"] and not c["hidden"]:
+        (x, y), (w, h) = c["at"], c["size"]
+        print(f"{x},{y} {w}x{h}")'
+}
+
+case "${1:-area}" in
+  area)   geom=$(slurp -d) || exit 0; grim -g "$geom" "$file" ;;
+  window) geom=$(windows | slurp -r) || exit 0; grim -g "$geom" "$file" ;;
+  screen) grim "$file" ;;
+  *) echo "usage: screenshot area|window|screen" >&2; exit 1 ;;
+esac
+
+wl-copy < "$file"
+notify-send -u low -i "$file" "Screenshot saved" "$(basename "$file") (copied to clipboard)"

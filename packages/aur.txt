@@ -1,0 +1,5 @@
+bibata-cursor-theme-bin
+python-pywalfox
+waybar-module-pacman-updates-git
+yay-bin
+zen-browser-bin

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# musicpop - toggle the music popup (Quickshell). Pressing again closes it.
+cfg="$HOME/.config/quickshell/musicpop"
+pkill -f "qs -p $cfg" && exit 0
+exec qs -p "$cfg"
