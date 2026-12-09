@@ -1,0 +1,16 @@
+# ~/.config/satty/config.toml - Wayland screenshot annotator (with blur/arrows/text)
+[general]
+fullscreen = false
+early-exit = true
+initial-tool = "brush"
+copy-command = "wl-copy"
+annotation-size-factor = 1
+output-filename = "~/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png"
+save-after-copy = true
+default-hide-toolbars = false
+primary-highlighter = "block"
+disable-notifications = false
+
+[font]
+family = "JetBrainsMono Nerd Font"
+style = "Regular"

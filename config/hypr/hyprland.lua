@@ -52,6 +52,7 @@ hl.on("hyprland.start", function()
     end
     hl.exec_cmd(run .. "awww-daemon") -- restores the last static wallpaper by itself
     hl.exec_cmd(bin .. "wallpaper --restore") -- restores active video wallpaper (mpvpaper) if any
+    hl.exec_cmd(bin .. "deskclock start")     -- subtle editorial desktop clock widget
     hl.exec_cmd(run .. "wl-paste --type text --watch cliphist store")  -- clipboard history (SUPER+C)
     hl.exec_cmd(run .. "wl-paste --type image --watch cliphist store")
 end)
@@ -152,6 +153,7 @@ end
 
 -- Quickshell overlays: self-animated (no Hyprland slide/fade); popups & musicpop use frosted glass blur
 hl.layer_rule({ name = "wallpicker", match = { namespace = "^wallpicker$" }, no_anim = true })
+hl.layer_rule({ name = "deskclock",  match = { namespace = "^deskclock$" },  no_anim = true })
 hl.layer_rule({ name = "osd",        match = { namespace = "^osd" },         no_anim = true }) -- osd + osd-trigger
 hl.layer_rule({ name = "musicpop",   match = { namespace = "^musicpop$" },   no_anim = true, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad)$" }, no_anim = true, blur = true, ignore_alpha = 0.2 })
@@ -218,6 +220,7 @@ hl.bind(mod .. " + Tab",       hl.dsp.exec_cmd(bin .. "popup windows"))         
 hl.bind(mod .. " + apostrophe",hl.dsp.exec_cmd(bin .. "popup notepad"))           -- quick auto-saved notepad
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(bin .. "popup control"))           -- quick settings control center
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd(bin .. "popup clipboard"))         -- clipboard history
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd(bin .. "deskclock toggle"))        -- toggle desktop clock widget
 hl.bind(mod .. " + period",    hl.dsp.exec_cmd(bin .. "popup emoji"))             -- emoji picker
 hl.bind(mod .. " + slash",     hl.dsp.exec_cmd(bin .. "popup keybinds"))          -- keybinds cheatsheet
 hl.bind(mod .. " + X",         hl.dsp.exec_cmd(bin .. "popup power"))             -- power menu

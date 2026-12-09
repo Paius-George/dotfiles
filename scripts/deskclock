@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# deskclock [toggle|start|stop] - toggle the minimal editorial desktop clock widget
+set -euo pipefail
+
+cfg="$HOME/.config/quickshell/deskclock"
+pat="^(/usr/bin/)?qs -p $cfg\$"
+
+case "${1:-toggle}" in
+  stop)
+    pkill -f "$pat" 2>/dev/null || true ;;
+  start)
+    pgrep -f "$pat" >/dev/null || setsid -f qs -p "$cfg" >/dev/null 2>&1 </dev/null ;;
+  toggle)
+    if pkill -f "$pat" 2>/dev/null; then exit 0; fi
+    setsid -f qs -p "$cfg" >/dev/null 2>&1 </dev/null ;;
+  *)
+    echo "usage: deskclock [toggle|start|stop]" >&2; exit 1 ;;
+esac
