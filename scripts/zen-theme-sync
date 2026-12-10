@@ -16,4 +16,5 @@ mkdir -p "$prof/chrome"
 
 [[ -f "$HOME/.cache/matugen/zen-userChrome.css" ]]  && ln -sf "$HOME/.cache/matugen/zen-userChrome.css"  "$prof/chrome/userChrome.css"
 [[ -f "$HOME/.cache/matugen/zen-userContent.css" ]] && ln -sf "$HOME/.cache/matugen/zen-userContent.css" "$prof/chrome/userContent.css"
+[[ -f "$HOME/.cache/matugen/zen-opacity.css" ]]     && ln -sf "$HOME/.cache/matugen/zen-opacity.css"     "$prof/chrome/opacity.css"
 [[ -f "$ZEN_DIR/user.js" ]]                         && ln -sf "$ZEN_DIR/user.js"                         "$prof/user.js"

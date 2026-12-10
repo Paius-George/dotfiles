@@ -47,7 +47,7 @@ ShellRoot {
             } else if (k === "brightness") {
                 Quickshell.execDetached(["brightnessctl", "-q", "set", Math.max(2, v) + "%"]);
             } else if (k === "opacity") {
-                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/opacity", "set", String(Math.max(55, v))]);
+                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/opacity", "set", String(Math.max(0, v))]);
             }
         }
 
@@ -383,7 +383,7 @@ ShellRoot {
                 }
             }
 
-            // Window Opacity slider (55% - 100%; click icon to toggle Glass / Solid)
+            // Background Opacity slider (0% - 100%; click icon to toggle Glass / Solid)
             Row {
                 width: parent.width; height: 32; spacing: 10
                 Rectangle {
@@ -407,7 +407,7 @@ ShellRoot {
                     radius: 7
                     color: pop.theme.container
                     Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, (pop.st.opacity - 55) / 45))
+                        width: parent.width * Math.max(0, Math.min(1, pop.st.opacity / 100))
                         height: parent.height; radius: 7
                         color: pop.theme.primary
                         Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
@@ -415,7 +415,7 @@ ShellRoot {
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         function setFromX(mx) {
-                            const pct = Math.max(55, Math.min(100, Math.round(55 + (mx / width) * 45)));
+                            const pct = Math.max(0, Math.min(100, Math.round((mx / width) * 100)));
                             pop.st = Object.assign({}, pop.st, { opacity: pct });
                             pop.setSlider("opacity", pct);
                         }

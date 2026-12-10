@@ -70,10 +70,10 @@ def get_state() -> dict:
     except ValueError:
         brightness = 0
 
-    # Window opacity (~/.local/bin/opacity)
+    # Background opacity (~/.local/bin/opacity)
     op_out = run([os.path.join(BIN, "opacity"), "get"])
     try:
-        opacity = max(55, min(100, int(op_out)))
+        opacity = max(0, min(100, int(op_out)))
     except ValueError:
         opacity = 100
 
@@ -131,7 +131,6 @@ def do_set(key: str, val_str: str) -> None:
         val = max(2, val)
         subprocess.run(["brightnessctl", "-q", "set", f"{val}%"], check=False)
     elif key == "opacity":
-        val = max(55, val)
         subprocess.run([os.path.join(BIN, "opacity"), "set", str(val)], check=False)
 
 
