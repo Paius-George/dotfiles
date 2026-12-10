@@ -20,7 +20,30 @@ if not ok then colors = { primary = "rgba(ffffffff)", tertiary = "rgba(aaaaaaff)
 
 -- Windows stay at 1.0 opacity so text/icons/images never fade;
 -- background-only transparency is managed per-app by ~/.local/bin/opacity
--- (Kitty live via socket, GTK3/GTK4 & Zen via CSS) and blurred by Hyprland.
+-- (Kitty live via socket, GTK3/GTK4 & Zen via CSS). Blur scales with the
+-- saved opacity level and turns off completely at 0% (clear floating text).
+local bg_pct = 100
+do
+    local f = io.open(os.getenv("HOME") .. "/.cache/hypr/opacity", "r")
+    if f then
+        local n = tonumber(f:read("*l"))
+        f:close()
+        if n and n >= 0 and n <= 100 then bg_pct = math.floor(n) end
+    end
+end
+
+local blur_enabled, blur_size, blur_passes, blur_brightness, blur_vibrancy =
+    true, 7, 3, 1.06, 0.35
+if bg_pct == 0 then
+    blur_enabled, blur_size, blur_passes, blur_brightness, blur_vibrancy =
+        false, 1, 1, 1.00, 0.00
+elseif bg_pct <= 20 then
+    blur_enabled, blur_size, blur_passes, blur_brightness, blur_vibrancy =
+        true, 3, 2, 1.02, 0.25
+elseif bg_pct <= 50 then
+    blur_enabled, blur_size, blur_passes, blur_brightness, blur_vibrancy =
+        true, 5, 3, 1.04, 0.30
+end
 
 ------------------------------------------------------------
 -- Monitor
@@ -75,8 +98,8 @@ hl.config({
         active_opacity     = 1.0,
         inactive_opacity   = 1.0,
         fullscreen_opacity = 1.0,
-        dim_inactive       = true, -- unfocused windows slightly darker
-        dim_strength       = 0.12,
+        dim_inactive       = false, -- keep transparent/glass windows crisp without a dark veil
+        dim_strength       = 0.06,
         shadow = {
             enabled        = true,
             range          = 18,
@@ -85,13 +108,14 @@ hl.config({
             color_inactive = "rgba(00000022)",
         },
         blur = {
-            enabled            = true,
-            size               = 8,
-            passes             = 2,
-            vibrancy           = 0.18,
-            noise              = 0.015,
-            contrast           = 1.05,
-            brightness         = 0.92,
+            enabled            = blur_enabled,
+            size               = blur_size,
+            passes             = blur_passes,
+            vibrancy           = blur_vibrancy,
+            vibrancy_darkness  = 0.0,
+            noise              = 0.0,
+            contrast           = 1.0,
+            brightness         = blur_brightness,
             new_optimizations  = true,
             popups             = true,
             popups_ignorealpha = 0.2,

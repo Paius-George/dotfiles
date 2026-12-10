@@ -6,8 +6,8 @@
 :root {
   --m3-surface:        {{colors.surface.default.hex}};
   --m3-surface-glass:  color-mix(in srgb, {{colors.surface.default.hex}} var(--m3-glass-pct, 72%), transparent);
-  --m3-container:      color-mix(in srgb, {{colors.surface_container.default.hex}} 75%, transparent);
-  --m3-container-high: color-mix(in srgb, {{colors.surface_container_high.default.hex}} 85%, transparent);
+  --m3-container:      color-mix(in srgb, {{colors.surface_container.default.hex}} var(--m3-container-pct, 75%), transparent);
+  --m3-container-high: color-mix(in srgb, {{colors.surface_container_high.default.hex}} var(--m3-container-high-pct, 85%), transparent);
   --m3-primary:        {{colors.primary.default.hex}};
   --m3-tertiary:       {{colors.tertiary.default.hex}};
   --m3-on-primary:     {{colors.on_primary.default.hex}};
@@ -45,7 +45,7 @@
   --arrowpanel-color: var(--m3-text) !important;
   --arrowpanel-border-color: color-mix(in srgb, var(--m3-outline) 65%, transparent) !important;
   --tab-selected-bgcolor: var(--m3-container-high) !important;
-  --newtab-background-color: var(--m3-surface) !important;
+  --newtab-background-color: var(--m3-surface-glass) !important;
 }
 
 /* Keep outer containers 100% transparent so alpha never double-stacks */
@@ -54,7 +54,11 @@
 #browser,
 #navigator-toolbox,
 #nav-bar,
-#zen-appcontent-wrapper {
+#zen-appcontent-wrapper,
+#tabbrowser-tabbox,
+#tabbrowser-tabpanels,
+#tabbrowser-tabpanels .browserSidebarContainer,
+#tabbrowser-tabpanels browser {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -63,8 +67,8 @@
 .zen-browser-generic-background::after,
 .zen-browser-generic-background::before {
   background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--m3-primary) 18%, transparent) 0%, transparent 55%),
-    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--m3-tertiary) 12%, transparent) 0%, transparent 50%),
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--m3-primary) var(--m3-glow-pct, 18%), transparent) 0%, transparent 55%),
+    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--m3-tertiary) var(--m3-glow2-pct, 12%), transparent) 0%, transparent 50%),
     var(--m3-surface-glass) !important;
   opacity: 1 !important;
 }
