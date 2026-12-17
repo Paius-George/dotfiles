@@ -1,87 +1,89 @@
 # Arch Linux Dotfiles
 
-Minimal, low-RAM **Arch Linux + Hyprland (Lua)** setup with on-demand **Quickshell** panels and unified **Matugen** Material You theming.
+Minimal, low-RAM **Arch Linux + Hyprland (Lua)** desktop: one always-on **Quickshell** process, panels that start on demand and exit when closed, and **Matugen** colors from the wallpaper everywhere.
 
 ## Preview
 
 ![Desktop & Fastfetch](assets/desktop.png)
 
-| Quickshell Wallpaper Picker (`SUPER + W`, with `LIVE` video support) | Control Center (`SUPER + A`) |
+| Wallpaper picker (`SUPER + W`, video wallpapers too) | Control center (`SUPER + A`) |
 | :---: | :---: |
 | ![Wallpaper Picker](assets/wallpicker.png) | ![Control Center](assets/control.png) |
 
-| App Launcher & Calculator (`SUPER + D`) | Frosted `btop` (Matugen + Braille) |
+| Launcher & calculator (`SUPER + D`) | Frosted `btop` |
 | :---: | :---: |
 | ![App Launcher](assets/launcher.png) | ![Frosted btop](assets/btop.png) |
 
-| Capture Suite (`Print` — Annotate / OCR / Record) | Keybinds Cheatsheet (`SUPER + /`) |
+| Capture menu (`Print`: screenshot / annotate / OCR / record) | Keybinds cheatsheet (`SUPER + /`) |
 | :---: | :---: |
 | ![Capture Menu](assets/capture.png) | ![Keybinds Popup](assets/keybinds.png) |
 
+## Install
+
+On a fresh Arch install, as your normal user:
+
+```bash
+git clone https://github.com/Paius-George/dotfiles ~/dotfiles && ~/dotfiles/install.sh
+```
+
+It asks for the sudo password once and does the rest, then you reboot:
+
+1. `pacman.conf` (colors, ILoveCandy, parallel downloads) and the packages in `packages/pacman.txt`
+2. `yay` (built from the AUR if missing) and the packages in `packages/aur.txt`
+3. symlinks, file by file: `config/` → `~/.config`, `scripts/` → `~/.local/bin`, `shell/` → `~`; anything already there moves to `~/.dotfiles-backup/<date>/`
+4. `rembg` for the depth clock, a first color theme (from the first image in `~/Pictures/Wallpapers`, or a neutral blue), GTK defaults
+5. user services: Waybar, hypridle, polkit agent, battery-watch and night light timers
+6. system: zram + sysctl tuning, NetworkManager / Bluetooth / power profiles, Plymouth logo, GRUB without a menu, autologin on tty1 (Hyprland starts locked behind hyprlock)
+
+Running it again only fixes what's missing. `./install.sh --links-only` just relinks, `--dry-run` shows what would change. After installing new packages, `sync-pkgs` updates the lists.
+
 ## Stack
 
-- **WM / Session:** Hyprland (`hyprland.lua` with squircle corners, frosted glass blur, smart PiP/dialog rules, live opacity controller & touchpad gestures), `uwsm`, `hyprlock`, `hypridle`, `hyprsunset`, `awww` + `mpvpaper` (auto-pauses animated wallpapers whenever a window is open)
-- **Bar:** Waybar (full-width frosted glass, active workspace pill, signal-driven custom modules, `systemd --user` auto-restart)
-- **Custom UI (Quickshell):** on-demand frosted-glass QML panels that exit completely when closed (`wallpicker` with live video thumbnails, `osd`, `musicpop` with synced lyrics + `cava` visualizer, `launcher` with built-in calculator, `control` center with palette & live opacity sliders, `windows` switcher, `notepad`, `clipboard` with image thumbnails, `keybinds`, `capture` with `satty` annotation & OCR, `power`, `calendar`, `emoji`) + optional editorial `deskclock` (`SUPER + SHIFT + C`)
-- **Theming:** `matugen` generating Dark & Light Material You palettes (5 schemes: `smart`, `vibrant`, `tonal-spot`, `expressive`, `monochrome`) for 24 targets from the active wallpaper (Hyprland, Waybar, Kitty with adaptive light/dark ANSI inks, Dunst, Hyprlock, Starship, Yazi, btop, cava, mpv `uosc`, GTK 3/4, Qt 5/6, Zen Browser `userChrome`/`userContent` + Pywalfox, Fastfetch, and all Quickshell components)
-- **Browser & Terminal:** Zen Browser (Wayland frosted glass + RAM/NVMe tweaks), Kitty (beam cursor trail + slanted tab bar), Bash + Starship + `fzf` + `zoxide`, Vim, Fastfetch (rounded wallpaper logo), Yazi, Thunar, btop, mpv (`uosc` + `thumbfast` + Intel VAAPI), `satty`, `wf-recorder`, `grim` + `slurp`, `tesseract` OCR, Fontconfig polish
+- **Session:** Hyprland (Lua config: rounded corners, blur, glow on the focused window, tab groups, gestures), `uwsm`, `hyprlock`, `hypridle` (dims, then locks), `hyprsunset`, `awww` + `mpvpaper` (video wallpapers pause while windows are open)
+- **Bar:** Waybar (frosted, workspace pill, system icons in a hover drawer, notification bell)
+- **Dynamic island** (`quickshell/island`, the only always-on Quickshell process, ~185 MB): clock, volume and brightness, current track, notifications, a screenshot thumbnail you can drag or click to annotate, desktop clocks (small one and a depth clock behind the wallpaper's subject, `SUPER + SHIFT + C`). It hides its clock over fullscreen windows and turns on Do Not Disturb at night, in fullscreen and while sharing the screen.
+- **On-demand panels** (Quickshell): wallpaper picker, launcher with calculator, control center, window switcher, workspace overview, notification center, music popup with synced lyrics, clipboard, emoji, notepad, calendar, capture menu, power menu, keybinds
+- **Automations:** battery saver on unplug or under 20%, night light from sunset to sunrise, focus mode (`SUPER + Z`: no bar, island or notifications)
+- **Theming:** `matugen` (dark / light, 5 schemes) for Hyprland, Waybar, Kitty, Dunst, Hyprlock, Starship, Yazi, btop, cava, mpv `uosc`, GTK 3/4, Qt 5/6, Zen Browser, Fastfetch, Vim, Obsidian and every Quickshell panel. Fonts: Inter for the UI, JetBrains Mono Nerd Font in the terminal.
+- **Apps:** Zen Browser, Kitty, Bash + Starship + `fzf` + `zoxide`, Vim, Yazi, Thunar, btop, mpv, `satty`, `wf-recorder`, `grim` + `slurp`, `tesseract`
 
 ## Structure
 
 ```text
 .
-├── config/      # Symlinked file-by-file into ~/.config (keeps matugen outputs out of git)
-├── scripts/     # Symlinked into ~/.local/bin
-├── shell/       # Symlinked into ~ (.bashrc, .bash_profile)
-├── packages/    # Explicit Arch package lists (pacman.txt, aur.txt)
-└── install.sh   # Idempotent symlink installer with automatic backup (--dry-run supported)
+├── config/      # linked into ~/.config
+├── scripts/     # linked into ~/.local/bin
+├── shell/       # linked into ~ (.bashrc, .bash_profile, .vimrc)
+├── system/      # files for /etc (zram sysctl, boot setup, libvirt hook), used by install.sh
+├── packages/    # pacman.txt, aur.txt (kept current with sync-pkgs)
+└── install.sh
 ```
 
-> **Note:** Files generated by `matugen` (`hypr/colors.lua`, `hypr/hyprlock.conf`, `waybar/colors.css`, `kitty/colors.conf`, `starship.toml`, `dunst/dunstrc`, `wofi/style.css`, `quickshell/*/Theme.qml`, etc.) are intentionally excluded from Git. Edit the templates in `config/matugen/templates/` instead.
-
-## Installation
-
-1. Install packages:
-   ```bash
-   sudo pacman -S --needed - < packages/pacman.txt
-   yay -S --needed - < packages/aur.txt
-   ```
-2. Symlink dotfiles and enable systemd user services/timers (backs up existing files to `~/.dotfiles-backup/`):
-   ```bash
-   ./install.sh --dry-run   # preview changes
-   ./install.sh --setup     # apply symlinks + enable waybar/hypridle/polkit/battery-watch
-   ```
-3. Apply a wallpaper to generate all `matugen` theme files:
-   ```bash
-   ~/.local/bin/wallpaper /path/to/wallpaper.jpg
-   ```
-4. Keep package lists up to date anytime with `sync-pkgs`.
+Files generated by `matugen` (`hypr/colors.lua`, `waybar/colors.css`, `quickshell/*/Theme.qml`, `dunst/dunstrc` and so on) are not in git. Edit the templates in `config/matugen/templates/`.
 
 ## Keybinds
 
 | Shortcut | Action |
 | --- | --- |
-| `SUPER + Return` | Terminal (`kitty`) |
-| `SUPER + D` | Quickshell App Launcher & Calculator |
-| `SUPER + Tab` | Quickshell Window Switcher (across all workspaces) |
-| `SUPER + '` | Quick auto-saved Notepad (`~/.local/share/notepad.md`) |
-| `SUPER + A` | Quick Settings Control Center (toggles, palette, opacity) |
-| `SUPER + E` / `SUPER + Y` | File manager (`thunar` / `yazi`) |
-| `SUPER + Q` / `F` / `V` / `T` | Close / Fullscreen / Toggle float / Toggle split |
-| `SUPER + H/J/K/L` or Arrows | Move focus (`+ SHIFT` to swap) |
-| `SUPER + 1..0` | Switch workspace (`+ SHIFT` to move window) |
-| `SUPER + S` / `SHIFT + S` | Toggle / move to scratchpad (or 3-finger swipe up) |
-| `SUPER + W` / `SHIFT + W` | Wallpaper picker / Random wallpaper |
-| `SUPER + SHIFT + T` | Toggle Dark / Light theme |
-| `SUPER + M` | Music popup with synced lyrics |
-| `SUPER + C` / `SUPER + .` | Clipboard history / Emoji picker |
-| `SUPER + SHIFT + C` | Toggle editorial desktop clock widget |
-| `SUPER + /` | Keybinds cheatsheet (searchable) |
-| `SUPER + B` | Toggle night light (`hyprsunset`) |
-| `SUPER + G` / `SUPER + ALT + ↑/↓` | Toggle Glass/Solid window opacity / Step ±5% |
-| `SUPER + O` / `SUPER + P` | Screen OCR to clipboard / Color picker (`hyprpicker`) |
-| `Print` / `SHIFT + Print` / `SUPER + Print` | Capture menu (screenshot/record/OCR/color) / Screen / Area |
-| `SUPER + R` / `SHIFT + R` | Record area / Record screen (toggle) |
-| `SUPER + N` / `SHIFT + N` | Notification history / Dismiss all |
-| `SUPER + Escape` / `SUPER + X` | Lock screen / Power menu |
-| `Alt + Shift` | Switch keyboard layout (`us` / `ro std`) |
+| `SUPER + Return` / `D` | Terminal (`kitty`) / Launcher and calculator |
+| `SUPER + E` / `Y` | Files (`thunar` / `yazi`) |
+| `SUPER + Q` / `F` / `V` / `T` | Close / Fullscreen / Float / Toggle split |
+| `SUPER + H J K L` or arrows | Move focus (`+ SHIFT` to swap) |
+| `SUPER + 1..0` | Workspace (`+ SHIFT` moves the window) |
+| `SUPER + S` / `SHIFT + S` | Scratchpad / Move window there |
+| `SUPER + SHIFT + G`, `SUPER + CTRL + ←/→` | Group windows into tabs, switch tabs |
+| `SUPER + Tab` / `` SUPER + ` `` | Window switcher / Workspace overview |
+| `SUPER + A` | Control center |
+| `SUPER + W` / `SHIFT + W` / `SHIFT + T` | Wallpaper picker / Random wallpaper / Dark-light |
+| `SUPER + M` | Music popup |
+| `SUPER + C` / `SUPER + .` / `SUPER + '` | Clipboard / Emoji / Notepad |
+| `SUPER + I` / `N` / `SHIFT + N` | Notification center / Last notification / Dismiss all |
+| `SUPER + Z` | Focus mode |
+| `SUPER + SHIFT + C` | Desktop clocks on/off |
+| `SUPER + B` | Night light |
+| `SUPER + G` / `SUPER + ALT + ↑/↓` | Glass / solid windows, opacity ±5% |
+| `Print` / `SHIFT + Print` / `SUPER + Print` | Capture menu / Screen / Area |
+| `SUPER + R` / `SHIFT + R` | Record area / screen (again to stop) |
+| `SUPER + O` / `SUPER + P` | OCR to clipboard / Color picker |
+| `SUPER + /` | Keybinds cheatsheet |
+| `SUPER + Escape` / `X` / `SHIFT + E` | Lock / Power menu / Log out |
