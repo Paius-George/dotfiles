@@ -1,0 +1,25 @@
+#!/bin/sh
+# /etc/libvirt/hooks/qemu
+# Switch to the "performance" power profile while the win11 VM runs,
+# then restore whatever profile was active before it started.
+# Install: sudo install -Dm755 libvirt-qemu-hook /etc/libvirt/hooks/qemu
+#          sudo systemctl restart libvirtd   (hooks are read at daemon start)
+
+[ "$1" = "win11" ] || exit 0
+
+state=/run/win11-power-profile
+
+case "$2" in
+    prepare)
+        powerprofilesctl get > "$state" 2>/dev/null
+        powerprofilesctl set performance
+        ;;
+    release)
+        if [ -s "$state" ]; then
+            powerprofilesctl set "$(cat "$state")"
+            rm -f "$state"
+        fi
+        ;;
+esac
+
+exit 0

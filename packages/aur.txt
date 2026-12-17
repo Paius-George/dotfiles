@@ -1,6 +1,6 @@
 bibata-cursor-theme-bin
+en-croissant-bin
 mpvpaper
-python-pywalfox
 waybar-module-pacman-updates-git
 yay-bin
 zen-browser-bin

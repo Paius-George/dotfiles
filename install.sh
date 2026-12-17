@@ -1,99 +1,190 @@
 #!/usr/bin/env bash
-# install.sh - symlink dotfiles into $HOME (backs up any existing files)
-# Usage: ./install.sh [--dry-run] [--setup]
-#   --dry-run  preview symlinks without changing anything
-#   --setup    also enable systemd user services/timers and apply GTK defaults
+# install.sh - set up this desktop on Arch Linux in one run.
+#
+#   git clone https://github.com/Paius-George/dotfiles ~/dotfiles && ~/dotfiles/install.sh
+#
+# Asks for the sudo password once, then does everything by itself:
+#   1. pacman.conf (Color, ILoveCandy, parallel downloads), packages from packages/pacman.txt
+#   2. yay (built from the AUR if missing) and packages/aur.txt
+#   3. symlinks: config/ -> ~/.config, scripts/ -> ~/.local/bin, shell/ -> ~
+#      (files already there are moved to ~/.dotfiles-backup/<date>/)
+#   4. rembg for the depth clock, a first color theme, GTK defaults
+#   5. user services (Waybar, hypridle, polkit agent, battery and night light timers)
+#   6. system: zram, sysctl, NetworkManager / Bluetooth / power profiles, Plymouth boot,
+#      GRUB without menu, autologin on tty1 (Hyprland then starts locked via hyprlock)
+# Reboot when it's done. Safe to run again: every step skips what is already in place.
+#
+# Options:
+#   --links-only  only (re)create the symlinks
+#   --dry-run     show which symlinks would change, change nothing
 set -euo pipefail
 
-REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-DRY_RUN=0
-DO_SETUP=0
-
+REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+DRY=0 LINKS_ONLY=0
 for arg in "$@"; do
-  case "$arg" in
-    --dry-run) DRY_RUN=1 ;;
-    --setup)   DO_SETUP=1 ;;
-    *)
-      echo "Usage: $0 [--dry-run] [--setup]" >&2
-      exit 1 ;;
+  case $arg in
+    --dry-run)    DRY=1 LINKS_ONLY=1 ;;
+    --links-only) LINKS_ONLY=1 ;;
+    *) sed -n '2,/^set -e/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 1 ;;
   esac
 done
 
-linked=0
-skipped=0
-backed_up=0
+bold=$'\e[1m' dim=$'\e[2m' red=$'\e[31m' off=$'\e[0m'
+step() { printf '\n%s==> %s%s\n' "$bold" "$*" "$off"; }
+warn() { printf '%s  ! %s%s\n' "$red" "$*" "$off" >&2; }
 
-link_file() {
-  local src="$1" dst="$2" rel="$3"
-
-  if [[ -L "$dst" && "$(readlink -f "$dst")" == "$(readlink -f "$src")" ]]; then
-    skipped=$((skipped + 1))
-    return
+# ---- symlinks ----------------------------------------------------------------
+linked=0 kept=0 moved=0
+link_file() {   # link_file SRC DST
+  local src=$1 dst=$2
+  if [[ -L $dst && $(readlink -f "$dst") == "$(readlink -f "$src")" ]]; then
+    kept=$((kept + 1)); return
   fi
-
-  if [[ -e "$dst" || -L "$dst" ]]; then
-    if (( DRY_RUN )); then
-      echo "[dry-run] backup $dst -> $BACKUP_DIR/$rel"
-    else
-      mkdir -p "$(dirname "$BACKUP_DIR/$rel")"
-      mv "$dst" "$BACKUP_DIR/$rel"
-    fi
-    backed_up=$((backed_up + 1))
+  if [[ -e $dst || -L $dst ]]; then
+    local rel=${dst#"$HOME"/}
+    if (( DRY )); then echo "  backup $dst"; else
+      mkdir -p "$(dirname "$BACKUP/$rel")"; mv "$dst" "$BACKUP/$rel"; fi
+    moved=$((moved + 1))
   fi
-
-  if (( DRY_RUN )); then
-    echo "[dry-run] link   $dst -> $src"
-  else
-    mkdir -p "$(dirname "$dst")"
-    ln -s "$src" "$dst"
-  fi
+  if (( DRY )); then echo "  link   $dst -> $src"; else
+    mkdir -p "$(dirname "$dst")"; ln -s "$src" "$dst"; fi
   linked=$((linked + 1))
 }
-
-link_tree() {
-  local src_root="$1" dst_root="$2" prefix="$3"
+link_tree() {   # link_tree SRC_DIR DST_DIR
+  local src
   while IFS= read -r -d '' src; do
-    local rel="${src#"$src_root"/}"
-    link_file "$src" "$dst_root/$rel" "$prefix/$rel"
-  done < <(find "$src_root" -type f -print0 | sort -z)
+    link_file "$src" "$2/${src#"$1"/}"
+  done < <(find "$1" -type f ! -path '*/__pycache__/*' -print0 | sort -z)
+}
+link_all() {
+  step "Linking dotfiles"
+  link_tree "$REPO/config"  "$HOME/.config"
+  link_tree "$REPO/scripts" "$HOME/.local/bin"
+  link_tree "$REPO/shell"   "$HOME"
+  echo "  $linked linked, $kept already in place, $moved moved to backup"
+  (( moved && ! DRY )) && echo "  backups: $BACKUP"
+  return 0
 }
 
-link_tree "$REPO_DIR/config"  "$HOME/.config"    ".config"
-link_tree "$REPO_DIR/scripts" "$HOME/.local/bin" ".local/bin"
-link_tree "$REPO_DIR/shell"   "$HOME"            "home"
+if (( LINKS_ONLY )); then link_all; exit 0; fi
 
-echo "Done: $linked linked, $skipped already linked, $backed_up backed up."
-if (( backed_up > 0 && ! DRY_RUN )); then
-  echo "Backups saved to: $BACKUP_DIR"
+# ---- checks and sudo -----------------------------------------------------------
+[[ $EUID -ne 0 ]] || { echo "Run as your normal user (not root); it asks for sudo itself." >&2; exit 1; }
+[[ -f /etc/arch-release ]] || { echo "This is for Arch Linux." >&2; exit 1; }
+echo "${bold}Arch + Hyprland dotfiles installer${off}  ${dim}($REPO)${off}"
+sudo -v
+while sleep 50; do sudo -n true; kill -0 $$ 2>/dev/null || exit; done 2>/dev/null &
+keepalive=$!
+trap 'kill $keepalive 2>/dev/null' EXIT
+
+# ---- 1. pacman -----------------------------------------------------------------
+step "pacman.conf: colors, ILoveCandy, parallel downloads"
+conf=/etc/pacman.conf
+sudo sed -i -E 's/^#(Color|VerbosePkgLists)$/\1/; s/^#?ParallelDownloads.*/ParallelDownloads = 5/' "$conf"
+grep -qx ILoveCandy "$conf" || sudo sed -i '/^Color$/a ILoveCandy' "$conf"
+
+step "Official packages (packages/pacman.txt)"
+sudo pacman -Sy --noconfirm >/dev/null
+mapfile -t want < <(grep -vE '^\s*(#|$)' "$REPO/packages/pacman.txt" | sort -u)
+mapfile -t avail < <(comm -12 <(printf '%s\n' "${want[@]}") <(pacman -Slq | sort -u))
+missing=$(comm -23 <(printf '%s\n' "${want[@]}") <(printf '%s\n' "${avail[@]}") | tr '\n' ' ')
+[[ -n $missing ]] && warn "not in the repos, skipped: $missing"
+# --ask 4: say yes when a package replaces a conflicting one (e.g. iptables -> iptables-nft)
+sudo pacman -Su --needed --noconfirm --ask 4 "${avail[@]}"
+
+# ---- 2. AUR --------------------------------------------------------------------
+step "AUR packages (packages/aur.txt)"
+if ! command -v yay >/dev/null; then
+  tmp=$(mktemp -d)
+  git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+  (cd "$tmp/yay-bin" && makepkg -si --noconfirm)
+  rm -rf "$tmp"
+fi
+mapfile -t aur < <(grep -vE '^\s*(#|$)|^yay(-bin)?(-debug)?$' "$REPO/packages/aur.txt")
+if (( ${#aur[@]} )); then
+  yay -S --needed --noconfirm --answerclean None --answerdiff None --removemake "${aur[@]}" \
+    || warn "some AUR packages failed; run again later: yay -S ${aur[*]}"
 fi
 
-if (( DO_SETUP )); then
-  if (( DRY_RUN )); then
-    echo "[dry-run] enable systemd user services: waybar.service hypridle.service hyprpolkitagent.service battery-watch.timer"
-    echo "[dry-run] mask at-spi-dbus-bus.service"
-  else
-    systemctl --user daemon-reload
-    systemctl --user enable --now waybar.service hypridle.service hyprpolkitagent.service battery-watch.timer
-    systemctl --user mask at-spi-dbus-bus.service
-    if command -v gsettings >/dev/null; then
-      gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
-      gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
-      gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
-      gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic' 2>/dev/null || true
-    fi
-    echo "Systemd user services/timers and GTK defaults applied."
-  fi
+# ---- 3. links ------------------------------------------------------------------
+link_all
+fc-cache -f >/dev/null 2>&1 || true
+
+# ---- 4. extras, theme ------------------------------------------------------------
+step "Depth clock (rembg, cuts the subject out of the wallpaper)"
+if [[ -x $HOME/.local/share/pipx/venvs/rembg/bin/python ]]; then
+  echo "  already installed"
 else
-  cat <<'EOF'
-
-Post-install notes (fresh Arch install):
-  1. Run `./install.sh --setup` to enable systemd user services/timers and GTK defaults,
-     or run manually:
-       systemctl --user daemon-reload
-       systemctl --user enable --now waybar.service hypridle.service hyprpolkitagent.service battery-watch.timer
-       systemctl --user mask at-spi-dbus-bus.service
-  2. Generate matugen themes from a wallpaper:
-       ~/.local/bin/wallpaper /path/to/wallpaper.jpg
-EOF
+  pipx install "rembg[cpu,cli]" >/dev/null 2>&1 \
+    && echo "  installed" || warn "rembg failed; the small clock still works (retry: pipx install 'rembg[cpu,cli]')"
 fi
+
+step "First color theme"
+if [[ -f $HOME/.config/hypr/colors.lua ]]; then
+  echo "  a theme already exists, kept"
+else
+  wp=$(find "$HOME/Pictures/Wallpapers" -maxdepth 1 -type f \
+         \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort | head -1)
+  if [[ -n $wp && -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    "$HOME/.local/bin/wallpaper" "$wp" || warn "wallpaper failed"
+  elif [[ -n $wp ]]; then
+    mkdir -p "$HOME/.cache/wallpaper"
+    ln -sf "$wp" "$HOME/.cache/wallpaper/current"
+    ln -sf "$wp" "$HOME/.cache/wallpaper/color-src"
+    touch "$HOME/.cache/wallpaper/first-run"     # `wallpaper --restore` shows it at first login
+    matugen image "$wp" -m dark -t scheme-smart --prefer saturation -q || warn "matugen failed"
+    echo "  from $(basename "$wp")"
+  else
+    matugen color hex "#8aadf4" -m dark -t scheme-tonal-spot -q || warn "matugen failed"
+    echo "  neutral blue (no images in ~/Pictures/Wallpapers yet; add some, then SUPER+W)"
+  fi
+fi
+
+step "GTK defaults"
+gs() { gsettings set org.gnome.desktop.interface "$1" "$2" 2>/dev/null || true; }
+gs color-scheme prefer-dark
+gs gtk-theme adw-gtk3-dark
+gs icon-theme Papirus-Dark
+gs cursor-theme Bibata-Modern-Classic
+gs cursor-size 24
+gs font-name 'Inter 10'
+echo "  dark, adw-gtk3, Papirus, Bibata, Inter"
+
+# ---- 5. user services ----------------------------------------------------------
+step "User services"
+if systemctl --user daemon-reload 2>/dev/null; then
+  systemctl --user enable waybar.service hypridle.service hyprpolkitagent.service \
+    pipewire-pulse.socket wireplumber.service 2>&1 | grep -v '^Created symlink' || true
+  systemctl --user enable --now battery-watch.timer nightlight-auto.timer 2>&1 | grep -v '^Created symlink' || true
+  systemctl --user mask at-spi-dbus-bus.service >/dev/null 2>&1 || true
+  echo "  waybar, hypridle, polkit agent, pipewire, battery-watch and night light timers"
+else
+  warn "no systemd user session; run this again after logging in"
+fi
+
+# ---- 6. system -----------------------------------------------------------------
+step "zram swap and memory tuning"
+printf '[zram0]\ncompression-algorithm = zstd\n' | sudo tee /etc/systemd/zram-generator.conf >/dev/null
+sudo install -Dm644 "$REPO/system/99-zram.conf" /etc/sysctl.d/99-zram.conf
+sudo sysctl -q --system || true
+
+step "System services"
+for unit in NetworkManager.service bluetooth.service power-profiles-daemon.service \
+            systemd-timesyncd.service fstrim.timer paccache.timer; do
+  systemctl cat "$unit" >/dev/null 2>&1 && sudo systemctl enable --now "$unit" >/dev/null 2>&1 \
+    && echo "  $unit" || warn "$unit not enabled"
+done
+if [[ -d /etc/libvirt ]]; then
+  sudo install -Dm755 "$REPO/system/libvirt-qemu-hook" /etc/libvirt/hooks/qemu
+  echo "  libvirt hook (performance profile while the win11 VM runs)"
+fi
+
+step "Boot: Plymouth logo, no GRUB menu, autologin on tty1"
+sudo "$REPO/system/setup-graphical-boot.sh"
+
+cat <<EOF
+
+${bold}Done.${off} Reboot: you land on the hyprlock password screen.
+${dim}Zen picks up the wallpaper colors after its first start, on the next wallpaper change (SUPER+W).${off}
+EOF
