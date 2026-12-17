@@ -54,7 +54,7 @@ ShellRoot {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Notepad"
                 color: pop.theme.text
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true }
+                font { family: "Inter"; pixelSize: 16; bold: true }
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -67,7 +67,7 @@ ShellRoot {
                         return words + (words === 1 ? " word" : " words");
                     }
                     color: pop.theme.subtext
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                    font { family: "Inter"; pixelSize: 11 }
                 }
                 Rectangle {
                     visible: editor.text.length > 0
@@ -78,7 +78,7 @@ ShellRoot {
                         anchors.centerIn: parent
                         text: "Copy"
                         color: copyMa.containsMouse ? pop.theme.primary : pop.theme.subtext
-                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                        font { family: "Inter"; pixelSize: 11 }
                     }
                     MouseArea {
                         id: copyMa
@@ -98,7 +98,7 @@ ShellRoot {
                         anchors.centerIn: parent
                         text: "Clear"
                         color: clearMa.containsMouse ? pop.theme.error : pop.theme.subtext
-                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                        font { family: "Inter"; pixelSize: 11 }
                     }
                     MouseArea {
                         id: clearMa
@@ -171,7 +171,7 @@ ShellRoot {
             horizontalAlignment: Text.AlignHCenter
             text: "~/.local/share/notepad.md  ·  Auto-saved  ·  Esc close"
             color: Qt.alpha(pop.theme.subtext, 0.7)
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
+            font { family: "Inter"; pixelSize: 10 }
         }
     }
 }

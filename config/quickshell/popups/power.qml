@@ -60,13 +60,13 @@ ShellRoot {
             width: parent.width
             text: "Goodbye?"
             color: pop.theme.text
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true }
+            font { family: "Inter"; pixelSize: 16; bold: true }
         }
         Text {
             anchors { right: parent.right; baseline: title.baseline }
             text: pop.uptime ? "up " + pop.uptime : ""
             color: pop.theme.subtext
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+            font { family: "Inter"; pixelSize: 11 }
         }
 
         Row {
@@ -114,7 +114,7 @@ ShellRoot {
                             return i < 0 ? l : l.slice(0, i) + "<u>" + l[i] + "</u>" + l.slice(i + 1);
                         }
                         color: btn.fg
-                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 12; bold: btn.sel }
+                        font { family: "Inter"; pixelSize: 12; bold: btn.sel }
                     }
                     MouseArea {
                         id: ma
@@ -134,7 +134,7 @@ ShellRoot {
             horizontalAlignment: Text.AlignHCenter
             text: pop.armed >= 0 ? "Press again to " + pop.actions[pop.armed].label.toLowerCase() : "Esc to cancel"
             color: pop.armed >= 0 ? pop.theme.error : Qt.alpha(pop.theme.subtext, 0.7)
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+            font { family: "Inter"; pixelSize: 11 }
         }
     }
 }

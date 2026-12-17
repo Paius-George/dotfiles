@@ -8,26 +8,44 @@
   "height": 0,
 
   "modules-left": ["custom/arch", "custom/separator", "hyprland/workspaces"],
-  "modules-center": ["clock"],
+  // the clock lives in the dynamic island (~/.config/quickshell/island), drawn over the bar
+  "modules-center": [],
   "modules-right": [
     "custom/recording",
     "mpris",
-    "idle_inhibitor",
-    "custom/updatespacman",
-    "custom/separator",
-    "bluetooth",
-    "backlight",
-    "custom/nightlight",
-    "power-profiles-daemon",
+    "group/system",
     "pulseaudio",
     "network",
-    "memory",
-    "cpu",
     "battery",
     "custom/separator2",
-    "tray",
+    "custom/notifications",
     "custom/power"
   ],
+
+  // Less clutter: the system icons hide behind a chevron and slide out on hover
+  "group/system": {
+    "orientation": "inherit",
+    "drawer": {
+      "transition-duration": 450,
+      "transition-left-to-right": false,
+      "children-class": "drawer-child",
+      "click-to-reveal": false
+    },
+    "modules": [
+      "custom/drawer",
+      "tray",
+      "idle_inhibitor",
+      "custom/updatespacman",
+      "bluetooth",
+      "backlight",
+      "custom/nightlight",
+      "power-profiles-daemon",
+      "memory",
+      "cpu",
+      "custom/separator"
+    ]
+  },
+  "custom/drawer": { "format": "󰅁", "tooltip": false },
 
   // Red "REC" while ~/.local/bin/record runs; hidden otherwise. No polling: signal 9.
   "custom/recording": {
@@ -54,12 +72,29 @@
     "disable-scroll": true,
     "all-outputs": true,
     "cursor": true,
-    "format": "{icon}",
+    // kanji + a Nerd Font glyph per open window (first matching rule wins)
+    "format": "{icon}{windows}",
+    "format-window-separator": " ",
+    "window-rewrite-default": " 󰣆",
+    "window-rewrite": {
+      "class<kitty>": " ",
+      "class<tui-float>": " 󰞷",
+      "class<zen|zen-browser|librewolf|chromium|google-chrome>": " 󰈹",
+      "class<thunar|Thunar>": " 󰉋",
+      "class<mpv>": " 󰐌",
+      "class<obsidian>": " 󱓧",
+      "class<code|Code|antigravity|Antigravity>": " 󰨞",
+      "class<virt-manager|.*qemu.*>": " 󰍹",
+      "class<org.encroissant.app|en-croissant>": " 󰡗",
+      "class<imv|swayimg|org.gnome.Loupe>": " 󰋩",
+      "class<.*[Dd]iscord.*|vesktop>": " 󰙯",
+      "class<.*[Ss]potify.*>": " 󰓇"
+    },
     "format-icons": {
       "1": "一", "2": "二", "3": "三", "4": "四", "5": "五",
       "6": "六", "7": "七", "8": "八", "9": "九", "10": "十"
     },
-    "persistent-workspaces": { "*": 10 }
+    "persistent-workspaces": { "1": [], "2": [], "3": [], "4": [], "5": [], "6": [], "7": [], "8": [], "9": [], "10": [] }
   },
 
   "custom/separator": { "format": "|", "tooltip": false },
@@ -120,6 +155,15 @@
   },
 
   // Blue light filter toggle (~/.local/bin/nightlight). No polling: refreshed via signal 8.
+  // Bell: notification count / do-not-disturb. No polling: dunst and the panel send signal 10.
+  "custom/notifications": {
+    "exec": "~/.local/bin/notifs status",
+    "return-type": "json",
+    "signal": 10,
+    "on-click": "~/.local/bin/popup notifications",
+    "on-click-right": "dunstctl set-paused toggle; ~/.local/bin/notifs signal"
+  },
+
   "custom/nightlight": {
     "exec": "~/.local/bin/nightlight status",
     "return-type": "json",

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# depthclock make IMAGE | clear - subject cut-out for the depth-effect desk clock.
+#   make  -> cut the subject out of IMAGE (rembg, local model, cached per image) and
+#            publish it in ~/.cache/wallpaper/depth.json; deskclock then draws the
+#            clock behind the subject. Runs in the background, niced, at wallpaper change.
+#   clear -> hide the effect (video wallpapers, or while a new cut-out is computed)
+# Model: isnet-anime (good for illustrated wallpapers); DEPTH_MODEL=birefnet-general
+# or u2net work better for photos. Needs: pipx install "rembg[cpu,cli]"
+set -uo pipefail
+cache="$HOME/.cache/wallpaper"
+state="$cache/depth.json"
+py="$HOME/.local/share/pipx/venvs/rembg/bin/python"
+mkdir -p "$cache/depth"
+
+publish() { printf '%s\n' "$1" > "$state.tmp" && mv "$state.tmp" "$state"; }
+
+case ${1:-} in
+  clear) publish '{"depth": false}' ;;
+  make)
+    img=$(realpath "${2:?usage: depthclock make IMAGE}")
+    [[ -x $py ]] || { publish '{"depth": false}'; exit 0; }
+    exec 9>"$cache/depth.lock"; flock 9          # one cut-out at a time
+    key=$(stat -c '%n %s %Y' "$img" | md5sum | cut -c1-16)
+    out="$cache/depth/$key.png" meta="$cache/depth/$key.json"
+    if [[ ! -s $meta ]]; then
+      nice -n 19 "$py" -I - "$img" "$out" "$meta" "${DEPTH_MODEL:-isnet-anime}" <<'EOF' || exit 1
+import json, sys
+import numpy as np
+from PIL import Image
+from rembg import new_session, remove
+
+src, out, meta, model = sys.argv[1:5]
+im = Image.open(src).convert("RGB")
+im.thumbnail((1920, 1920))                     # screen-sized is enough, keeps it fast
+mask = remove(im, only_mask=True, session=new_session(model))
+a = np.asarray(mask, dtype=np.float32) / 255.0
+a = np.clip((a - 0.45) / 0.3, 0.0, 1.0)        # drop the faint halo, keep soft edges
+# keep the main subject only: big connected blobs, not stray bits of the background
+from scipy import ndimage
+lab, n = ndimage.label(a > 0.6)
+if n:
+    sizes = ndimage.sum(np.ones_like(a), lab, range(1, n + 1))
+    keep = np.isin(lab, 1 + np.nonzero(sizes >= 0.25 * sizes.max())[0])
+    keep = ndimage.binary_dilation(keep, iterations=3)
+    a = a * keep
+ys, xs = np.nonzero(a > 0.5)
+area = float((a > 0.5).mean())
+info = {"depth": False, "w": im.width, "h": im.height}
+if 0.02 < area < 0.7 and len(xs):
+    rgba = np.dstack([np.asarray(im), (a * 255).astype(np.uint8)])
+    Image.fromarray(rgba, "RGBA").save(out, optimize=False)
+    info.update(depth=True, png=out, area=round(area, 4),
+                bbox=[round(xs.min() / im.width, 4), round(ys.min() / im.height, 4),
+                      round((xs.max() + 1) / im.width, 4), round((ys.max() + 1) / im.height, 4)])
+    # top contour: for 96 columns, the highest subject pixel (fraction of the height, 1 = none)
+    solid = a > 0.5
+    cols = np.array_split(np.arange(im.width), 96)
+    top = []
+    for c in cols:
+        rows = np.nonzero(solid[:, c].any(axis=1))[0]
+        top.append(round(rows.min() / im.height, 4) if len(rows) else 1.0)
+    info["top"] = top
+json.dump(info, open(meta, "w"))
+EOF
+    else
+      sleep 1.3                                  # cached: let the wallpaper transition finish
+    fi
+    # only if this is still the current wallpaper
+    [[ $(readlink -f "$cache/current") == "$img" ]] && publish "$(cat "$meta")" ;;
+  *) echo "usage: depthclock make IMAGE | clear" >&2; exit 1 ;;
+esac

@@ -1,0 +1,6 @@
+[Unit]
+Description=Night light on from sunset to sunrise (nightlight auto)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/nightlight auto

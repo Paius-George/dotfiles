@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# lock-media art|title|sub|avatar - now-playing info and avatar for hyprlock.
+#   art    -> path of the cover image (cached; a transparent pixel when nothing plays)
+#   title  -> track title, empty when nothing plays
+#   sub    -> "artist  ·  ▶/⏸" line
+#   avatar -> (re)build ~/.cache/hyprlock/avatar.png from ~/.face (blank without one;
+#             the lock screen then shows your initial in a circle). Run by matugen.
+# Media keys work on the lock screen (locked binds), so play/pause/next need no buttons.
+set -uo pipefail
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/hyprlock"
+blank="$cache/blank.png"
+mkdir -p "$cache"
+[[ -s $blank ]] || printf '\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\0\x01\0\0\x05\0\x01\r\n-\xb4\0\0\0\0IEND\xaeB`\x82' > "$blank"
+
+status=$(playerctl status 2>/dev/null) || status=""
+playing() { [[ $status == Playing || $status == Paused ]]; }
+
+case ${1:-} in
+  art)
+    playing || { echo "$blank"; exit 0; }
+    url=$(playerctl metadata mpris:artUrl 2>/dev/null)
+    case $url in
+      file://*) p=$(python3 -Ic 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1]))' "${url#file://}")
+                [[ -f $p ]] && echo "$p" || echo "$blank" ;;
+      http*://*)
+        f="$cache/art-$(printf '%s' "$url" | md5sum | cut -c1-16).img"
+        if [[ ! -s $f ]]; then
+          find "$cache" -name 'art-*' -mmin +60 -delete 2>/dev/null
+          curl -fsL --max-time 4 -o "$f.tmp" "$url" && mv "$f.tmp" "$f" || rm -f "$f.tmp"
+        fi
+        [[ -s $f ]] && echo "$f" || echo "$blank" ;;
+      *) echo "$blank" ;;
+    esac ;;
+  title)
+    playing || exit 0
+    playerctl metadata title 2>/dev/null | cut -c1-42 ;;
+  sub)
+    playing || exit 0
+    a=$(playerctl metadata artist 2>/dev/null | cut -c1-36)
+    [[ $status == Playing ]] && s="󰏤  playing" || s="󰐊  paused"
+    printf '%s%s\n' "${a:+$a  ·  }" "$s" ;;
+  avatar)
+    out="$cache/avatar.png"
+    face=""
+    for f in "$HOME/.face" "$HOME/.face.icon"; do [[ -f $f ]] && { face=$f; break; }; done
+    if [[ -n $face ]] && ffmpeg -loglevel error -y -i "$face" -frames:v 1 \
+         -vf "scale=256:256:force_original_aspect_ratio=increase,crop=256:256" "$out.tmp.png"; then
+      mv "$out.tmp.png" "$out"
+    else
+      cp "$blank" "$out"
+    fi ;;
+  *) echo "usage: lock-media art|title|sub|avatar" >&2; exit 1 ;;
+esac

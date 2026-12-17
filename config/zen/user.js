@@ -5,16 +5,26 @@
 // RAM & SSD longevity (keeps Zen snappy without thrashing RAM or NVMe)
 // ------------------------------------------------------------
 user_pref("dom.ipc.processCount", 4);
+user_pref("dom.ipc.processCount.webIsolated", 1);  // one process per site (default 4)
 user_pref("dom.ipc.processPrelaunch.enabled", false);
 user_pref("browser.tabs.unloadOnLowMemory", true);
 user_pref("browser.low_commit_space_threshold_percent", 10);
 user_pref("accessibility.force_disabled", 1);
 
-// Cache in RAM instead of constantly writing tiny files to the NVMe SSD
-user_pref("browser.cache.disk.enable", false);
+// Zen tab unloader: free tabs not visited for 15 min (they reload on click)
+user_pref("zen.tab-unloader.enabled", true);
+user_pref("zen.tab-unloader.timeout-minutes", 15);
+
+// Back/forward cache: keep at most 2 whole pages in RAM (default: 8 on 16 GB)
+user_pref("browser.sessionhistory.max_total_viewers", 2);
+
+// Disk cache on (NVMe wear from it is negligible) and a small automatic RAM cache,
+// instead of holding 256 MiB of cache in RAM
+user_pref("browser.cache.disk.enable", true);
+user_pref("browser.cache.disk.capacity", 524288);  // 512 MiB on disk
 user_pref("browser.cache.memory.enable", true);
-user_pref("browser.cache.memory.capacity", 262144); // 256 MiB
-user_pref("browser.sessionstore.interval", 60000);  // save session every 60s instead of 15s
+user_pref("browser.cache.memory.capacity", -1);    // automatic (~32 MiB)
+user_pref("browser.sessionstore.interval", 60000); // save session every 60s instead of 15s
 
 // ------------------------------------------------------------
 // GPU / WebRender (let Zen/Firefox pick safe Wayland VAAPI defaults on Intel)

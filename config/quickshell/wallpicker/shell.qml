@@ -291,7 +291,7 @@ ShellRoot {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "LIVE"
                                     color: theme.text
-                                    font { family: "JetBrainsMono Nerd Font"; pixelSize: win.s(10); bold: true }
+                                    font { family: "Inter"; pixelSize: win.s(10); bold: true }
                                 }
                             }
                         }
@@ -305,7 +305,7 @@ ShellRoot {
             visible: root.isReady && wallModel.count === 0
             text: root.allItems.length === 0 ? "No wallpapers in ~/Pictures/Wallpapers" : "Nothing matches this filter"
             color: theme.subtext
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: "Inter"
             font.pixelSize: win.s(16)
         }
 
@@ -341,7 +341,7 @@ ShellRoot {
                         anchors.centerIn: parent
                         text: root.searchQuery !== "" ? "“" + root.searchQuery + "”" : root.currentFilter
                         color: theme.text
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: "Inter"
                         font.pixelSize: win.s(13)
                         font.bold: true
                     }
@@ -422,7 +422,7 @@ ShellRoot {
                         visible: root.searchOpen
                         color: theme.text
                         selectionColor: theme.primary
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: "Inter"
                         font.pixelSize: win.s(13)
                         clip: true
                         onTextChanged: { root.searchQuery = text; root.applyFilter(false); }

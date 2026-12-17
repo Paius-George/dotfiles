@@ -216,7 +216,7 @@ ShellRoot {
             Component.onCompleted: shown = true
             opacity: shown ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 380; easing.type: Easing.OutBack } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
 
             MouseArea { anchors.fill: parent }   // swallow clicks so they don't close the popup
 
@@ -245,7 +245,7 @@ ShellRoot {
                     topPadding: 30; bottomPadding: 30
                     text: "Nothing is playing"
                     color: theme.subtext
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: "Inter"
                     font.pixelSize: 14
                 }
 
@@ -324,7 +324,7 @@ ShellRoot {
                             width: parent.width
                             text: root.cleanTrack().title || "Unknown title"   // without "(Official Video)" etc.
                             color: theme.text
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: "Inter"
                             font.pixelSize: 17
                             font.bold: true
                             elide: Text.ElideRight
@@ -335,7 +335,7 @@ ShellRoot {
                             width: parent.width
                             text: "By " + (root.cleanTrack().artist || "Unknown artist")
                             color: theme.subtext
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: "Inter"
                             font.pixelSize: 12
                             elide: Text.ElideRight
                         }
@@ -349,7 +349,7 @@ ShellRoot {
                                 anchors.centerIn: parent
                                 text: "Via " + (root.player?.identity ?? "")
                                 color: theme.text
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: "Inter"
                                 font.pixelSize: 11
                             }
                         }
@@ -389,8 +389,8 @@ ShellRoot {
                         }
                         Item {
                             width: parent.width; height: 14
-                            Text { text: root.fmt(root.player?.position ?? 0); color: theme.subtext; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
-                            Text { anchors.right: parent.right; text: root.length > 0 ? root.fmt(root.length) : "--:--"; color: theme.subtext; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
+                            Text { text: root.fmt(root.player?.position ?? 0); color: theme.subtext; font.family: "Inter"; font.features: { "tnum": 1 }; font.pixelSize: 11 }
+                            Text { anchors.right: parent.right; text: root.length > 0 ? root.fmt(root.length) : "--:--"; color: theme.subtext; font.family: "Inter"; font.features: { "tnum": 1 }; font.pixelSize: 11 }
                         }
 
                         // controls
@@ -443,7 +443,7 @@ ShellRoot {
                         id: lyricsChip
                         height: 26; width: lyricsLabel.implicitWidth + 24; radius: 8
                         color: theme.primary
-                        Text { id: lyricsLabel; anchors.centerIn: parent; text: "Lyrics"; color: theme.primaryText; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true }
+                        Text { id: lyricsLabel; anchors.centerIn: parent; text: "Lyrics"; color: theme.primaryText; font.family: "Inter"; font.pixelSize: 12; font.bold: true }
                     }
 
                     Text {
@@ -451,7 +451,7 @@ ShellRoot {
                         visible: root.lyrics.length === 0
                         text: root.lyricsStatus
                         color: theme.subtext
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: "Inter"
                         font.pixelSize: 13
                     }
 
@@ -478,7 +478,7 @@ ShellRoot {
                             text: modelData.text
                             color: active ? theme.primary : theme.text
                             opacity: active ? 1 : (root.lyricIndex < 0 ? 0.85 : (past ? 0.3 : 0.55))
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: "Inter"
                             font.pixelSize: active ? 16 : 13
                             font.bold: active
                             Behavior on opacity { NumberAnimation { duration: 300 } }

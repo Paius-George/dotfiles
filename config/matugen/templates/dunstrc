@@ -2,7 +2,8 @@
 # ~/.config/matugen/templates/dunstrc, not this file
 # Frosted-glass Material You notifications matching Quickshell Popup.qml.
 [global]
-    font = JetBrainsMono Nerd Font 10
+    history_length = 50
+    font = Inter 10
     origin = top-right
     offset = (10, 10)
     width = 350
@@ -40,3 +41,8 @@
     foreground = "{{colors.on_error_container.default.hex}}"
     frame_color = "{{colors.error.default.hex}}"
     timeout = 0
+
+# Refresh the Waybar bell on every notification (~/.local/bin/notifs)
+[bar-bell]
+    appname = "*"
+    script = ~/.local/bin/notif-hook

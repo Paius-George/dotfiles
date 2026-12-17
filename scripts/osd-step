@@ -26,6 +26,9 @@ else
   esac
 fi
 
+# The dynamic island (if running) shows the change itself: no OSD then.
+pgrep -f "^(/usr/bin/)?qs -p $HOME/.config/quickshell/island\$" >/dev/null && exit 0
+
 # Show the OSD, starting it if it isn't running. Volume and brightness changes
 # are picked up by the OSD itself (PipeWire / sysfs), so no IPC call is needed.
 # The lock only guards the start (a held key fires ~35x/s); -w: never queue up.

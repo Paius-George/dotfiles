@@ -56,7 +56,7 @@ ShellRoot {
             id: title
             text: pop.recording ? "Recording in progress" : "Capture"
             color: pop.recording ? pop.theme.error : pop.theme.text
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true }
+            font { family: "Inter"; pixelSize: 16; bold: true }
         }
 
         Grid {
@@ -85,7 +85,7 @@ ShellRoot {
                         x: 12; y: 10
                         text: (btn.index + 1)
                         color: Qt.alpha(btn.fg, 0.5)
-                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
+                        font { family: "Inter"; pixelSize: 10 }
                     }
                     Text {
                         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 14 }
@@ -99,13 +99,13 @@ ShellRoot {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: btn.modelData.label
                             color: btn.fg
-                            font { family: "JetBrainsMono Nerd Font"; pixelSize: 12; bold: true }
+                            font { family: "Inter"; pixelSize: 12; bold: true }
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: btn.modelData.section
                             color: Qt.alpha(btn.fg, 0.65)
-                            font { family: "JetBrainsMono Nerd Font"; pixelSize: 9 }
+                            font { family: "Inter"; pixelSize: 9 }
                         }
                     }
                     MouseArea {
@@ -126,7 +126,7 @@ ShellRoot {
             horizontalAlignment: Text.AlignHCenter
             text: "1-9 or click  ·  Esc to cancel"
             color: Qt.alpha(pop.theme.subtext, 0.7)
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
+            font { family: "Inter"; pixelSize: 10 }
         }
     }
 }

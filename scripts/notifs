@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# notifs status|signal|list - glue between dunst, Waybar and popups/notifications.qml
+#   status -> Waybar JSON: bell with the number of notifications (bell-off when paused)
+#   signal -> refresh that Waybar module (called by dunst on every notification and by the panel)
+#   list   -> {"up": seconds since boot, "paused": bool, "items": dunst history} for the panel
+set -uo pipefail
+
+case ${1:-} in
+  status)
+    n=$(( $(dunstctl count history 2>/dev/null || echo 0) + $(dunstctl count displayed 2>/dev/null || echo 0) ))
+    if [[ $(dunstctl is-paused 2>/dev/null) == true ]]; then
+      w=$(dunstctl count waiting 2>/dev/null || echo 0)
+      printf '{"text":"󰂛%s","class":"paused","tooltip":"Do not disturb (%s waiting)"}\n' "$( ((w > 0)) && echo " $w")" "$w"
+    elif (( n > 0 )); then
+      printf '{"text":"󰂚 %s","class":"unread","tooltip":"%s notifications"}\n' "$n" "$n"
+    else
+      printf '{"text":"󰂜","class":"empty","tooltip":"No notifications"}\n'
+    fi ;;
+  signal)
+    pkill -RTMIN+10 -x waybar 2>/dev/null
+    # run by dunst for a new notification: show it in the dynamic island too
+    island="$HOME/.config/quickshell/island"
+    if [[ -n ${DUNST_SUMMARY:-} ]] && pgrep -f "^(/usr/bin/)?qs -p $island\$" >/dev/null; then
+      timeout 2 qs -p "$island" ipc call island notify "${DUNST_APP_NAME:-}" "$DUNST_SUMMARY" "${DUNST_ICON_PATH:-}" >/dev/null 2>&1
+    fi
+    true ;;
+  list)
+    printf '{"up":%s,"paused":%s,"items":%s}\n' \
+      "$(cut -d' ' -f1 /proc/uptime)" \
+      "$(dunstctl is-paused 2>/dev/null || echo false)" \
+      "$(dunstctl history 2>/dev/null || echo '{"data":[[]]}')" ;;
+  *) echo "usage: notifs status|signal|list" >&2; exit 1 ;;
+esac

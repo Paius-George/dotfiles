@@ -39,3 +39,4 @@
     border-color: color-mix(in srgb, {{colors.primary.default.hex}} 60%, transparent) !important;
   }
 }
+

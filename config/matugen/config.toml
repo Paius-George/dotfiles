@@ -26,6 +26,7 @@ post_hook   = "dunstctl reload >/dev/null 2>&1 || true"
 [templates.hyprlock]
 input_path  = "~/.config/matugen/templates/hyprlock.conf"
 output_path = "~/.config/hypr/hyprlock.conf"
+post_hook   = "~/.local/bin/lock-media avatar"
 
 [templates.btop]
 input_path  = "~/.config/matugen/templates/btop.theme"
@@ -55,7 +56,7 @@ post_hook   = "~/.local/bin/fastfetch-logo"
 [templates.hypr-colors]
 input_path  = "~/.config/matugen/templates/hypr-colors.lua"
 output_path = "~/.config/hypr/colors.lua"
-post_hook   = "hyprctl reload >/dev/null"
+post_hook   = "hyprctl reload >/dev/null 2>&1 || true"
 
 [templates.starship]
 input_path  = "~/.config/matugen/templates/starship.toml"
@@ -72,12 +73,6 @@ output_path = "~/.config/gtk-3.0/gtk.css"
 [templates.gtk4]
 input_path  = "~/.config/matugen/templates/gtk.css"
 output_path = "~/.config/gtk-4.0/gtk.css"
-
-# pywal-format palette for Pywalfox (Zen / Firefox theme); pushed to the browser on change
-[templates.pywalfox]
-input_path  = "~/.config/matugen/templates/pywal-colors.json"
-output_path = "~/.cache/wal/colors.json"
-post_hook   = "command -v pywalfox >/dev/null && pywalfox update >/dev/null 2>&1; true"
 
 # Zen Browser userChrome.css + userContent.css (linked into active profile by zen-theme-sync)
 [templates.zen-chrome]
@@ -112,7 +107,16 @@ input_path  = "~/.config/matugen/templates/cava.conf"
 output_path = "~/.config/cava/config"
 post_hook   = "pkill -SIGUSR1 -x cava || true"
 
-# Desktop clock widget palette
-[templates.deskclock]
-input_path  = "~/.config/matugen/templates/deskclock-theme.qml"
-output_path = "~/.config/quickshell/deskclock/Theme.qml"
+# Obsidian: CSS snippet in the vault (Settings > Appearance > CSS snippets: "matugen")
+[templates.obsidian]
+input_path  = "~/.config/matugen/templates/obsidian.css"
+output_path = "~/work/.obsidian/snippets/matugen.css"
+
+# Vim: :colorscheme matugen (set in ~/.vimrc)
+[templates.vim]
+input_path  = "~/.config/matugen/templates/vim-colors.vim"
+output_path = "~/.vim/colors/matugen.vim"
+
+[templates.island]
+input_path  = "~/.config/matugen/templates/popups-theme.qml"
+output_path = "~/.config/quickshell/island/Theme.qml"

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# focus [toggle|on|off] - distraction-free mode (SUPER+Z):
+#   hides Waybar and the dynamic island, pauses notifications (they wait in the
+#   history), widens the side gaps so windows sit centered, dims unfocused windows.
+#   Running it again puts everything back as it was.
+set -uo pipefail
+state="${XDG_RUNTIME_DIR:-/tmp}/focus.state"
+island="$HOME/.config/quickshell/island"
+gaps_in=4 gaps_out=6     # normal values, as in hyprland.lua
+
+on() {
+  [[ -e $state ]] && return 0
+  # remember whether DND was already on, so "off" doesn't turn it off by mistake
+  dunstctl is-paused > "$state"
+  dunstctl set-paused true
+  pkill -SIGUSR1 -x waybar                                    # hide the bar
+  timeout 1 qs -p "$island" ipc call island hide true >/dev/null 2>&1   # hide the island
+  # side margins = 16% of the focused monitor's logical width
+  side=$(hyprctl monitors -j | python3 -Ic 'import json,sys; m=next(m for m in json.load(sys.stdin) if m["focused"]); w=m["height"] if m["transform"]%2 else m["width"]; print(int(w/m["scale"]*0.16))')
+  hyprctl eval "hl.config({ general = { gaps_in = 8, gaps_out = { top = 36, right = $side, bottom = 36, left = $side } }, decoration = { dim_inactive = true, dim_strength = 0.22 } })" >/dev/null
+  true
+}
+
+off() {
+  [[ -e $state ]] || return 0
+  paused=$(cat "$state"); rm -f "$state"
+  hyprctl eval "hl.config({ general = { gaps_in = $gaps_in, gaps_out = $gaps_out }, decoration = { dim_inactive = false, dim_strength = 0.06 } })" >/dev/null
+  pkill -SIGUSR1 -x waybar
+  timeout 1 qs -p "$island" ipc call island hide false >/dev/null 2>&1
+  [[ $paused == false ]] && dunstctl set-paused false
+  "$HOME/.local/bin/notifs" signal 2>/dev/null; true
+}
+
+case ${1:-toggle} in
+  on) on ;;
+  off) off ;;
+  toggle) if [[ -e $state ]]; then off; else on; fi ;;
+  *) echo "usage: focus [toggle|on|off]" >&2; exit 1 ;;
+esac

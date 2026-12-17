@@ -10,7 +10,8 @@
   border: none;
   padding: 0px;
   min-height: 0;
-  font-family: "JetBrainsMono Nerd Font";
+  font-family: "Inter", "JetBrainsMono Nerd Font", "WenQuanYi Zen Hei";
+  font-feature-settings: "tnum";
   font-weight: normal;
   font-size: 14px;
 }
@@ -42,7 +43,7 @@ button {
   box-shadow: none;
   border: none;
   border-radius: 8px;
-  transition: all 0.18s ease;
+  transition: all 0.3s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 button:hover {
@@ -61,7 +62,7 @@ button:hover {
   opacity: 0.9;
   color: @foreground;
   border-radius: 8px;
-  transition: all 0.15s ease;
+  transition: all 0.35s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 #workspaces button.empty {
@@ -91,6 +92,8 @@ button:hover {
 #battery,
 #backlight,
 #custom-nightlight,
+#custom-drawer,
+#custom-notifications,
 #network,
 #bluetooth,
 #pulseaudio,
@@ -162,7 +165,7 @@ button:hover {
   margin: 0px 4px 0px 0px;
   opacity: 0.92;
   color: @foreground;
-  transition: color 0.15s ease;
+  transition: color 0.3s cubic-bezier(0.2, 0, 0, 1);
 }
 
 #mpris:hover {
@@ -207,6 +210,11 @@ tooltip label {
   opacity: 1;
 }
 
+/* Notification bell: dim when empty, accent with unread, struck when paused */
+#custom-notifications.empty { opacity: 0.55; }
+#custom-notifications.unread { color: @accent; }
+#custom-notifications.paused { opacity: 0.8; }
+
 /* Screen recording indicator */
 #custom-recording {
   color: #ff5f5f;
@@ -224,3 +232,10 @@ tooltip label {
 #custom-power:hover {
   color: @red;
 }
+
+/* Drawer chevron for the hidden system icons */
+#custom-drawer {
+  opacity: 0.6;
+  transition: opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+#system:hover #custom-drawer { opacity: 1; color: @accent; }

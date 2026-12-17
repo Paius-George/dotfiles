@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# screenshot area|window|screen - save to ~/Pictures/Screenshots and copy to clipboard
+# screenshot area|window|screen|annotate - save to ~/Pictures/Screenshots and copy to clipboard
 set -euo pipefail
 dir="$HOME/Pictures/Screenshots"; mkdir -p "$dir"
 file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
@@ -33,4 +33,8 @@ case "${1:-area}" in
 esac
 
 wl-copy < "$file"
-notify-send -u low -i "$file" "Screenshot saved" "$(basename "$file") (copied to clipboard)"
+# thumbnail in the dynamic island (click = annotate, drag = share); a notification without it
+dims=$(file -b "$file" | grep -oE '[0-9]+ x [0-9]+' | head -1 | tr -d ' ' | tr x ' ')
+if ! timeout 1 qs -p "$HOME/.config/quickshell/island" ipc call island shot "$file" ${dims:-16 9} >/dev/null 2>&1; then
+  notify-send -u low -i "$file" "Screenshot saved" "$(basename "$file") (copied to clipboard)"
+fi

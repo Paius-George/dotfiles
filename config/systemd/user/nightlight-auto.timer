@@ -1,0 +1,10 @@
+[Unit]
+Description=Check sunset/sunrise for the night light every 5 minutes
+
+[Timer]
+OnStartupSec=20s
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

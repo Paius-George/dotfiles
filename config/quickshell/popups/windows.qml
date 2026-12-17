@@ -57,13 +57,13 @@ ShellRoot {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Windows"
                 color: pop.theme.text
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true }
+                font { family: "Inter"; pixelSize: 16; bold: true }
             }
             Text {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 text: pop.filtered.length + " open"
                 color: pop.theme.subtext
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                font { family: "Inter"; pixelSize: 11 }
             }
         }
 
@@ -88,7 +88,7 @@ ShellRoot {
                 id: search
                 anchors { left: searchIcon.right; leftMargin: 8; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 color: pop.theme.text
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
+                font { family: "Inter"; pixelSize: 13 }
                 clip: true
                 focus: true
                 onTextChanged: { pop.query = text; list.currentIndex = 0; list.positionViewAtBeginning(); }
@@ -117,7 +117,7 @@ ShellRoot {
             horizontalAlignment: Text.AlignHCenter
             text: pop.entries.length === 0 ? "No open windows" : "No matching windows"
             color: pop.theme.subtext
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
+            font { family: "Inter"; pixelSize: 13 }
             bottomPadding: 30
         }
 
@@ -176,14 +176,14 @@ ShellRoot {
                         text: row.modelData.title
                         elide: Text.ElideRight
                         color: pop.theme.text
-                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; bold: row.modelData.active }
+                        font { family: "Inter"; pixelSize: 13; bold: row.modelData.active }
                     }
                     Text {
                         width: parent.width
                         text: row.modelData.cls + (row.modelData.active ? " · active" : "")
                         elide: Text.ElideRight
                         color: row.modelData.active ? pop.theme.primary : pop.theme.subtext
-                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
+                        font { family: "Inter"; pixelSize: 10 }
                     }
                 }
 
@@ -196,7 +196,7 @@ ShellRoot {
                         anchors.centerIn: parent
                         text: row.modelData.ws
                         color: row.modelData.active ? pop.theme.primaryText : pop.theme.subtext
-                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 12; bold: true }
+                        font { family: "Inter"; pixelSize: 12; bold: true }
                     }
                 }
 
@@ -216,7 +216,7 @@ ShellRoot {
             horizontalAlignment: Text.AlignHCenter
             text: "Enter focus  ·  Shift+Del close  ·  Esc cancel"
             color: Qt.alpha(pop.theme.subtext, 0.7)
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
+            font { family: "Inter"; pixelSize: 10 }
         }
     }
 }

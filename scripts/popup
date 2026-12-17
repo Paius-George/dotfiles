@@ -4,7 +4,11 @@
 # Running it again closes it; opening one closes the others.
 dir="$HOME/.config/quickshell/popups"
 f="$dir/$1.qml"
-[[ -n ${1:-} && -f $f ]] || { echo "usage: popup clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad" >&2; exit 1; }
-if pkill -f "^(/usr/bin/)?qs -p $f\$"; then exit 0; fi
+[[ -n ${1:-} && -f $f ]] || { echo "usage: popup clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad|overview|notifications" >&2; exit 1; }
+if pgrep -f "^(/usr/bin/)?qs -p $f\$" >/dev/null; then
+  # animated close via IPC; kill it if that doesn't work
+  timeout 1 qs -p "$f" ipc call popup close >/dev/null 2>&1 || pkill -f "^(/usr/bin/)?qs -p $f\$"
+  exit 0
+fi
 pkill -f "^(/usr/bin/)?qs -p $dir/" || true
 exec qs -p "$f"

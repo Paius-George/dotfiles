@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# powersave on|off|status - battery saver.
+#   on  -> power-saver profile, no blur/shadows, shorter animations
+#   off -> balanced profile, config reloaded (blur level re-applied by `opacity apply`)
+# Called by the dynamic island when the charger is plugged/unplugged, and by
+# battery-watch below 20% (even after a manual change). State: $XDG_RUNTIME_DIR/powersave
+# holds 1 or 0.
+set -uo pipefail
+state="${XDG_RUNTIME_DIR:-/tmp}/powersave"
+island() { timeout 1 qs -p "$HOME/.config/quickshell/island" ipc call island toast "$@" >/dev/null 2>&1 || true; }
+
+case ${1:-status} in
+  on)
+    powerprofilesctl set power-saver 2>/dev/null || true
+    [[ $(cat "$state" 2>/dev/null) == 1 ]] && exit 0
+    echo 1 > "$state"
+    hyprctl eval '
+      hl.config({ decoration = { blur = { enabled = false }, shadow = { enabled = false } } })
+      hl.animation({ leaf = "windowsIn",  enabled = true, speed = 3,   bezier = "decel", style = "popin 87%" })
+      hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.6, bezier = "accel", style = "popin 92%" })
+      hl.animation({ leaf = "windowsMove", enabled = true, speed = 2.6, bezier = "decel" })
+      hl.animation({ leaf = "workspaces", enabled = true, speed = 2.6, bezier = "decel", style = "slidefade 12%" })
+      hl.animation({ leaf = "layersIn",   enabled = true, speed = 2,   bezier = "decel", style = "fade" })
+      hl.animation({ leaf = "fadeIn",     enabled = true, speed = 2,   bezier = "decel" })' >/dev/null
+    island "battery_saver" "Battery saver on" ;;
+  off)
+    powerprofilesctl set balanced 2>/dev/null || true
+    [[ $(cat "$state" 2>/dev/null) == 1 ]] || { echo 0 > "$state"; exit 0; }
+    echo 0 > "$state"
+    hyprctl reload >/dev/null
+    "$HOME/.local/bin/opacity" apply >/dev/null 2>&1 || true
+    island "bolt" "Battery saver off" ;;
+  status) [[ $(cat "$state" 2>/dev/null) == 1 ]] && echo on || echo off ;;
+  *) echo "usage: powersave on|off|status" >&2; exit 1 ;;
+esac

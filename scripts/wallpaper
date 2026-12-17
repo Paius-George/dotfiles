@@ -119,6 +119,12 @@ case "${1:-}" in
     exit 0 ;;
   --restore)
     cur=$(readlink -f "$CURRENT" 2>/dev/null || true)
+    # First login after install.sh: awww has nothing cached yet, so set it properly once
+    if [[ -f $CACHE_DIR/first-run ]]; then
+      rm -f "$CACHE_DIR/first-run"
+      for _ in {1..30}; do awww query >/dev/null 2>&1 && break; sleep 0.1; done
+      [[ -f $cur ]] && exec "$0" "$cur"
+    fi
     if [[ -f $cur ]] && is_video "$cur" && command -v mpvpaper >/dev/null; then
       start_video "$cur"
     fi
@@ -163,16 +169,17 @@ print(f"{px:.3f},{py:.3f}")
 trans=$(printf '%s\n' grow outer wipe wave center | shuf -n1)
 pgrep -x awww-daemon >/dev/null || { uwsm app -- awww-daemon & sleep 0.5; }
 
+"$HOME/.local/bin/depthclock" clear   # hide the old cut-out right away
 if is_video "$img"; then
   ffmpeg -loglevel error -y -i "$img" -frames:v 1 -q:v 2 "$VIDEO_FRAME"
   awww img "$VIDEO_FRAME" --transition-type "$trans" --transition-pos "${pos:-center}" \
-       --transition-duration 0.8 --transition-fps 60
+       --transition-duration 0.9 --transition-fps 120 --transition-bezier .05,.7,.1,1
   start_video "$img"
   color_img="$VIDEO_FRAME"
 else
   stop_video
   awww img "$img" --transition-type "$trans" --transition-pos "${pos:-center}" \
-       --transition-duration 1.2 --transition-fps 60
+       --transition-duration 1.3 --transition-fps 120 --transition-bezier .05,.7,.1,1
   color_img="$img"
 fi
 
@@ -184,5 +191,8 @@ HIST="$CACHE_DIR/history"
 { echo "$img"; grep -vxF "$img" "$HIST" 2>/dev/null || true; } | head -50 > "$HIST.tmp" && mv "$HIST.tmp" "$HIST"
 
 apply_colors "$color_img" "$(get_mode)"
+
+# Depth-effect clock: cut the subject out in the background (static images only)
+is_video "$img" || setsid -f "$HOME/.local/bin/depthclock" make "$img" >/dev/null 2>&1 </dev/null
 
 notify-send -u low -i "$color_img" "Wallpaper" "$(basename "$img")"

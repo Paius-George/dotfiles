@@ -1,25 +1,77 @@
 #!/usr/bin/env bash
-# nightlight [toggle|on|off|status] - blue light filter via hyprsunset.
+# nightlight [toggle|on|off|auto|status] - blue light filter via hyprsunset.
 # On = hyprsunset runs and holds the color temperature; off = it is killed,
-# so nothing stays in RAM and Hyprland restores normal colors.
-# `status` prints JSON for the Waybar module.
+# so nothing stays in RAM and Hyprland restores normal colors. Both fade (hyprsunset IPC).
+#   auto   -> on from sunset to sunrise (Bucharest), run every 5 min by
+#             nightlight-auto.timer. It acts only when the sun crosses the horizon,
+#             so a manual toggle in between sticks until the next sunrise/sunset.
+#   status -> JSON for the Waybar module.
 set -euo pipefail
 
-TEMP=4000   # Kelvin; lower = warmer (6500 = neutral)
+TEMP=4000          # Kelvin; lower = warmer (6500 = neutral)
+LAT=44.4268 LON=26.1025
+auto_state="${XDG_RUNTIME_DIR:-/tmp}/nightlight.auto"
 
 running() { pgrep -x hyprsunset >/dev/null; }
 refresh_bar() { pkill -RTMIN+8 -x waybar 2>/dev/null || true; }
+ramp() {   # ramp FROM TO SECONDS
+  local from=$1 to=$2 n=$(( $3 * 20 )) i
+  for (( i = 1; i <= n; i++ )); do
+    hyprctl hyprsunset temperature $(( from + (to - from) * i / n )) >/dev/null 2>&1 || return 0
+    sleep 0.05
+  done
+}
+on() {   # on [SECONDS]
+  running && return 0
+  uwsm app -- hyprsunset -t 6500 >/dev/null 2>&1 & disown
+  sleep 0.4
+  ramp 6500 "$TEMP" "${1:-2}"
+}
+off() {  # off [SECONDS]
+  running || return 0
+  ramp "$TEMP" 6500 "${1:-2}"
+  pkill -x hyprsunset 2>/dev/null || true
+  for _ in {1..20}; do running || break; sleep 0.05; done   # gone before a quick "on"
+}
+
+# is the sun down now? (NOAA approximation, good to a minute or two)
+sun_down() {
+  python3 -I - "$LAT" "$LON" <<'EOF'
+import math, sys, datetime as dt
+lat, lon = map(float, sys.argv[1:3])
+now = dt.datetime.now(dt.timezone.utc)
+g = 2 * math.pi / 365 * (now.timetuple().tm_yday - 1)
+eqt = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g) - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g)
+        + 0.000907 * math.sin(2 * g) - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+la = math.radians(lat)
+ha = math.degrees(math.acos(math.cos(math.radians(90.833)) / (math.cos(la) * math.cos(decl)) - math.tan(la) * math.tan(decl)))
+rise, sset = 720 - 4 * (lon + ha) - eqt, 720 - 4 * (lon - ha) - eqt   # minutes after 00:00 UTC
+m = now.hour * 60 + now.minute
+if "-v" in sys.argv:
+    off = dt.datetime.now().astimezone().utcoffset().total_seconds() / 60
+    f = lambda x: "%02d:%02d" % divmod(int(x + off) % 1440, 60)
+    print("sunrise", f(rise), "sunset", f(sset), file=sys.stderr)
+sys.exit(0 if (m < rise or m >= sset) else 1)
+EOF
+}
 
 case "${1:-toggle}" in
-  on)     running || { uwsm app -- hyprsunset -t "$TEMP" >/dev/null 2>&1 & disown; sleep 0.2; } ;;
-  off)    pkill -x hyprsunset 2>/dev/null || true ;;
-  toggle) if running; then "$0" off; else "$0" on; fi; exit 0 ;;
+  on)     on ;;
+  off)    off ;;
+  toggle) if running; then off; else on; fi ;;
+  auto)
+    if sun_down; then want=on; else want=off; fi
+    [[ $(cat "$auto_state" 2>/dev/null) == "$want" ]] && exit 0   # no sunrise/sunset since last time
+    echo "$want" > "$auto_state"
+    if [[ $want == on ]]; then on 40; else off 40; fi ;;
   status)
     if running; then
-      echo '{"text":"󰖔","class":"on","tooltip":"Night light: on ('"$TEMP"'K)"}'
+      echo '{"text":"󰖔","class":"on","tooltip":"Night light: on ('"$TEMP"'K, automatic from sunset to sunrise)"}'
     else
-      echo '{"text":"󰖙","class":"off","tooltip":"Night light: off"}'
+      echo '{"text":"󰖙","class":"off","tooltip":"Night light: off (automatic from sunset to sunrise)"}'
     fi
     exit 0 ;;
+  *) echo "usage: nightlight [toggle|on|off|auto|status]" >&2; exit 1 ;;
 esac
 refresh_bar

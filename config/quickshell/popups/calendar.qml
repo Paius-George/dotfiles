@@ -14,8 +14,8 @@ ShellRoot {
         cardWidth: 344
 
         // ---- your location for the sun arc (decimal degrees; NaN = hidden) ----
-        readonly property real lat: NaN
-        readonly property real lon: NaN
+        readonly property real lat: 44.4268   // Bucharest
+        readonly property real lon: 26.1025
 
         property date now: new Date()
         property int year: now.getFullYear()
@@ -83,12 +83,12 @@ ShellRoot {
             Text {
                 text: Qt.formatTime(pop.now, "HH:mm")
                 color: pop.theme.text
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 34; bold: true }
+                font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 34; bold: true }
             }
             Text {
                 text: Qt.formatDate(pop.now, "dddd, d MMMM yyyy")
                 color: pop.theme.subtext
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 12 }
+                font { family: "Inter"; pixelSize: 12 }
             }
         }
 
@@ -102,7 +102,7 @@ ShellRoot {
                 x: 4
                 text: Qt.formatDate(new Date(pop.year, pop.month, 1), "MMMM yyyy")
                 color: pop.theme.text
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 14; bold: true; capitalization: Font.Capitalize }
+                font { family: "Inter"; pixelSize: 14; bold: true; capitalization: Font.Capitalize }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pop.today() }
             }
             Row {
@@ -142,7 +142,7 @@ ShellRoot {
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
                     color: index >= 5 ? pop.theme.tertiary : pop.theme.subtext
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11; bold: true }
+                    font { family: "Inter"; pixelSize: 11; bold: true }
                 }
             }
             Repeater {
@@ -163,7 +163,7 @@ ShellRoot {
                         text: day.modelData.getDate()
                         color: day.today ? pop.theme.primaryText : pop.theme.text
                         opacity: day.inMonth ? 1 : 0.3
-                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; bold: day.today }
+                        font { family: "Inter"; pixelSize: 13; bold: day.today }
                     }
                     MouseArea { id: dayMa; anchors.fill: parent; hoverEnabled: true }
                 }
@@ -200,7 +200,7 @@ ShellRoot {
                 wrapMode: Text.Wrap
                 text: "Set lat/lon in calendar.qml to see sunrise and sunset"
                 color: Qt.alpha(pop.theme.subtext, 0.7)
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
+                font { family: "Inter"; pixelSize: 10 }
             }
 
             Canvas {
@@ -263,7 +263,7 @@ ShellRoot {
                 Text {
                     text: pop.sun && pop.sun.rise ? "↑ " + pop.hhmm(pop.sun.rise) : (pop.sun?.polar === "day" ? "Sun up all day" : "")
                     color: pop.theme.subtext
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                    font { family: "Inter"; pixelSize: 11 }
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -275,13 +275,13 @@ ShellRoot {
                         return Math.floor(m / 60) + "h " + (m % 60) + "m of daylight left";
                     }
                     color: pop.theme.text
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                    font { family: "Inter"; pixelSize: 11 }
                 }
                 Text {
                     anchors.right: parent.right
                     text: pop.sun && pop.sun.set ? pop.hhmm(pop.sun.set) + " ↓" : ""
                     color: pop.theme.subtext
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11 }
+                    font { family: "Inter"; pixelSize: 11 }
                 }
             }
         }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# battery-watch - low/critical battery alerts + automatic AC/battery power-profile switching.
-# Triggered every 2 minutes by battery-watch.timer; exits immediately (zero background RAM).
+# battery-watch - low/critical battery alerts + battery saver (~/.local/bin/powersave) on
+# AC/battery transitions and below 20%. Triggered every 2 minutes by battery-watch.timer
+# (the dynamic island also runs it the moment the charger is plugged or unplugged).
 set -euo pipefail
 
 bat="/sys/class/power_supply/BAT0"
@@ -18,16 +19,23 @@ cur_src=$([[ $status == Discharging ]] && echo BAT || echo AC)
 prev_src=$(cat "$ac_file" 2>/dev/null || echo "")
 if [[ $cur_src != "$prev_src" ]]; then
   echo "$cur_src" > "$ac_file"
-  if [[ -n $prev_src ]] && command -v powerprofilesctl >/dev/null; then
-    if [[ $cur_src == BAT ]]; then
-      powerprofilesctl set power-saver 2>/dev/null || true
-    else
-      powerprofilesctl set balanced 2>/dev/null || true
-    fi
+  if [[ -n $prev_src ]]; then
+    if [[ $cur_src == BAT ]]; then "$HOME/.local/bin/powersave" on; else "$HOME/.local/bin/powersave" off; fi
   fi
 fi
 
 prev=$(cat "$state_file" 2>/dev/null || echo ok)
+
+# below 20% on battery: battery saver back on even if it was turned off by hand
+# (once per discharge, so turning it off again afterwards sticks)
+if [[ $status == Discharging ]] && (( cap <= 20 )); then
+  if [[ ! -e $run_dir/powersave.forced ]]; then
+    touch "$run_dir/powersave.forced"
+    "$HOME/.local/bin/powersave" on
+  fi
+else
+  rm -f "$run_dir/powersave.forced"
+fi
 
 if [[ $status != Discharging || $cap -gt 20 ]]; then
   rm -f "$state_file"
@@ -37,7 +45,6 @@ fi
 if (( cap <= 8 )); then
   if [[ $prev != critical ]]; then
     echo critical > "$state_file"
-    command -v powerprofilesctl >/dev/null && powerprofilesctl set power-saver 2>/dev/null || true
     notify-send -u critical -i battery-caution "Battery critical (${cap}%)" "Plug in charger now — switched to power-saver"
   fi
 elif (( cap <= 15 )); then

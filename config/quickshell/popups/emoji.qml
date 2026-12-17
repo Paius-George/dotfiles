@@ -55,7 +55,7 @@ ShellRoot {
                 id: search
                 anchors { left: searchIcon.right; leftMargin: 8; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 color: pop.theme.text
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
+                font { family: "Inter"; pixelSize: 13 }
                 clip: true
                 focus: true
                 onTextChanged: { pop.query = text; grid.currentIndex = 0; grid.positionViewAtBeginning(); }
@@ -120,7 +120,7 @@ ShellRoot {
                 visible: pop.filtered.length === 0 && pop.all.length > 0
                 text: "No emoji found"
                 color: pop.theme.subtext
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 13 }
+                font { family: "Inter"; pixelSize: 13 }
             }
         }
 
@@ -132,7 +132,7 @@ ShellRoot {
             elide: Text.ElideRight
             text: pop.current ? pop.current.n : " "
             color: pop.theme.subtext
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 11; capitalization: Font.Capitalize }
+            font { family: "Inter"; pixelSize: 11; capitalization: Font.Capitalize }
         }
     }
 }

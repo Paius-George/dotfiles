@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# dim on|off - fade the screen brightness down to 10% / back up (used by hypridle),
+# instead of jumping. The level before dimming is kept in $XDG_RUNTIME_DIR.
+set -uo pipefail
+state="${XDG_RUNTIME_DIR:-/tmp}/dim.level"
+lock="${XDG_RUNTIME_DIR:-/tmp}/dim.lock"
+
+fade() {   # fade FROM TO STEPS DELAY (raw brightness values)
+  local from=$1 to=$2 n=$3 d=$4 i v
+  for (( i = 1; i <= n; i++ )); do
+    [[ -e $lock.stop ]] && return 1                       # a newer call took over
+    # ease-in-out (smoothstep) between the two levels
+    v=$(awk -v a="$from" -v b="$to" -v t="$i" -v n="$n" 'BEGIN { x = t / n; x = x * x * (3 - 2 * x); printf "%d", a + (b - a) * x }')
+    brightnessctl -q set "$v"
+    sleep "$d"
+  done
+}
+
+exec 9>"$lock"
+touch "$lock.stop"; flock 9; rm -f "$lock.stop"   # stop a running fade, then take over
+max=$(brightnessctl m)
+case ${1:-} in
+  on)
+    cur=$(brightnessctl g)
+    [[ -e $state ]] || echo "$cur" > "$state"
+    target=$(( max / 10 ))
+    (( cur > target )) && fade "$cur" "$target" 30 0.025 ;;
+  off)
+    [[ -e $state ]] || exit 0
+    saved=$(cat "$state")
+    fade "$(brightnessctl g)" "$saved" 14 0.012
+    rm -f "$state" ;;   # removed last: the island ignores brightness changes while it exists
+  *) echo "usage: dim on|off" >&2; exit 1 ;;
+esac

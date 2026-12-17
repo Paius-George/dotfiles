@@ -97,7 +97,7 @@ ShellRoot {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Control Center"
                     color: pop.theme.text
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 16; bold: true }
+                    font { family: "Inter"; pixelSize: 16; bold: true }
                 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -117,7 +117,7 @@ ShellRoot {
                             anchors.verticalCenter: parent.verticalCenter
                             text: pop.st.scheme || "smart"
                             color: pop.theme.primary
-                            font { family: "JetBrainsMono Nerd Font"; pixelSize: 10; bold: true }
+                            font { family: "Inter"; pixelSize: 10; bold: true }
                         }
                     }
                     MouseArea {
@@ -251,14 +251,14 @@ ShellRoot {
                             text: tile.modelData.title
                             elide: Text.ElideRight
                             color: tile.fg
-                            font { family: "JetBrainsMono Nerd Font"; pixelSize: 12; bold: true }
+                            font { family: "Inter"; pixelSize: 12; bold: true }
                         }
                         Text {
                             width: parent.width
                             text: tile.modelData.sub
                             elide: Text.ElideRight
                             color: tile.subFg
-                            font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
+                            font { family: "Inter"; pixelSize: 10 }
                         }
                     }
 
@@ -333,7 +333,7 @@ ShellRoot {
                     horizontalAlignment: Text.AlignRight
                     text: pop.st.volume + "%"
                     color: pop.theme.subtext
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11; bold: true }
+                    font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 11; bold: true }
                 }
             }
 
@@ -379,7 +379,7 @@ ShellRoot {
                     horizontalAlignment: Text.AlignRight
                     text: pop.st.brightness + "%"
                     color: pop.theme.subtext
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11; bold: true }
+                    font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 11; bold: true }
                 }
             }
 
@@ -429,7 +429,7 @@ ShellRoot {
                     horizontalAlignment: Text.AlignRight
                     text: pop.st.opacity + "%"
                     color: pop.theme.subtext
-                    font { family: "JetBrainsMono Nerd Font"; pixelSize: 11; bold: true }
+                    font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 11; bold: true }
                 }
             }
         }
@@ -440,7 +440,7 @@ ShellRoot {
             horizontalAlignment: Text.AlignHCenter
             text: "Click toggle  ·  Right-click settings  ·  Esc close"
             color: Qt.alpha(pop.theme.subtext, 0.7)
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 10 }
+            font { family: "Inter"; pixelSize: 10 }
         }
     }
 }

@@ -67,7 +67,7 @@ hl.on("hyprland.start", function()
     end
     hl.exec_cmd(run .. "awww-daemon") -- restores the last static wallpaper by itself
     hl.exec_cmd(bin .. "wallpaper --restore") -- restores active video wallpaper (mpvpaper) if any
-    hl.exec_cmd(bin .. "deskclock start")     -- subtle editorial desktop clock widget
+    hl.exec_cmd("qs -p ~/.config/quickshell/island")  -- dynamic island: clock, volume, media, notifications
     hl.exec_cmd(run .. "wl-paste --type text --watch cliphist store")  -- clipboard history (SUPER+C)
     hl.exec_cmd(run .. "wl-paste --type image --watch cliphist store")
 end)
@@ -102,10 +102,11 @@ hl.config({
         dim_strength       = 0.06,
         shadow = {
             enabled        = true,
-            range          = 18,
-            render_power   = 3,
-            color          = "rgba(00000044)",
-            color_inactive = "rgba(00000022)",
+            -- the focused window glows softly in the accent color, the others get a dark shadow
+            range          = 22,
+            render_power   = 2,
+            color          = colors.glow or "rgba(00000044)",
+            color_inactive = "rgba(00000026)",
         },
         blur = {
             enabled            = blur_enabled,
@@ -135,6 +136,44 @@ hl.config({
         close_special_on_empty   = true,  -- close scratchpad when its last window closes
         animate_manual_resizes   = false, -- snappy manual resizing
         new_float_force_onscreen = true,
+        -- Window swallowing: a GUI app started from kitty (mpv, imv, zathura...) takes the
+        -- terminal's place and gives it back when it closes. Not for terminals whose
+        -- title says they run Claude, an editor or a TUI that opens windows itself.
+        enable_swallow          = true,
+        swallow_regex           = "^(kitty)$",
+        swallow_exception_regex = "^(.*[Cc]laude.*|.*vim.*|.*yazi.*|.*wev.*|Build .*)$",
+    },
+
+    -- Window groups (tabs): SUPER+SHIFT+G groups/ungroups, SUPER+CTRL+Left/Right switches.
+    -- Tabs are rounded pills in the wallpaper colors.
+    group = {
+        col = {
+            border_active   = colors.primary,
+            border_inactive = colors.outline,
+        },
+        groupbar = {
+            enabled              = true,
+            font_family          = "Inter",
+            font_size            = 11,
+            font_weight_active   = "semibold",
+            font_weight_inactive = "normal",
+            height               = 20,
+            indicator_height     = 0,
+            gradients            = true,
+            rounding             = 10,
+            gradient_rounding    = 10,
+            gaps_in              = 4,
+            gaps_out             = 4,
+            keep_upper_gap       = false,
+            render_titles        = true,
+            middle_click_close   = true,
+            text_color           = colors.on_primary,
+            text_color_inactive  = colors.subtext,
+            col = {
+                active   = colors.primary,
+                inactive = colors.container,
+            },
+        },
     },
 
     cursor = { hide_on_key_press = true },
@@ -148,39 +187,50 @@ hl.config({
 
 -- Animations: elastic overshoot on window open/workspace switch, crisp easeOutQuint on moves/fades
 -- (no infinite borderangle loop so Hyprland VFR stays active and idle CPU stays <0.5%)
-hl.curve("serp",   { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
-hl.curve("smooth", { type = "bezier", points = { {0.22, 1.0}, {0.36, 1.0} } })
-hl.animation({ leaf = "global",              enabled = true, speed = 5, bezier = "smooth" })
-hl.animation({ leaf = "windows",             enabled = true, speed = 5, bezier = "serp",   style = "popin 82%" })
-hl.animation({ leaf = "windowsOut",          enabled = true, speed = 4, bezier = "smooth", style = "popin 85%" })
-hl.animation({ leaf = "windowsMove",         enabled = true, speed = 4, bezier = "smooth" })
-hl.animation({ leaf = "border",              enabled = true, speed = 5, bezier = "smooth" })
-hl.animation({ leaf = "layers",              enabled = true, speed = 4, bezier = "smooth", style = "fade" })
-hl.animation({ leaf = "fade",                enabled = true, speed = 4,  bezier = "smooth" })
-hl.animation({ leaf = "workspaces",          enabled = true, speed = 5,  bezier = "serp",   style = "slide" })
-hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 4,  bezier = "smooth", style = "fade" })
-hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 4,  bezier = "smooth", style = "fade" })
+-- Material 3 motion: things arrive on a long decelerating curve and leave on a short
+-- accelerating one (no bouncing). speed = tenths of a second.
+hl.curve("decel",   { type = "bezier", points = { {0.05, 0.7}, {0.1, 1.0} } })   -- emphasized decelerate
+hl.curve("accel",   { type = "bezier", points = { {0.3, 0.0}, {0.8, 0.15} } })   -- emphasized accelerate
+hl.curve("std",     { type = "bezier", points = { {0.2, 0.0}, {0.0, 1.0} } })    -- standard
+hl.curve("linear",  { type = "bezier", points = { {0.0, 0.0}, {1.0, 1.0} } })
+hl.animation({ leaf = "global",              enabled = true, speed = 4,   bezier = "std" })
+hl.animation({ leaf = "windowsIn",           enabled = true, speed = 4.5, bezier = "decel",  style = "popin 87%" })
+hl.animation({ leaf = "windowsOut",          enabled = true, speed = 2.2, bezier = "accel",  style = "popin 92%" })
+hl.animation({ leaf = "windowsMove",         enabled = true, speed = 4,   bezier = "decel" })
+hl.animation({ leaf = "border",              enabled = true, speed = 5,   bezier = "std" })
+hl.animation({ leaf = "layersIn",            enabled = true, speed = 3,   bezier = "decel",  style = "fade" })
+hl.animation({ leaf = "layersOut",           enabled = true, speed = 2,   bezier = "accel",  style = "fade" })
+hl.animation({ leaf = "fadeIn",              enabled = true, speed = 3,   bezier = "decel" })
+hl.animation({ leaf = "fadeOut",             enabled = true, speed = 2,   bezier = "accel" })
+hl.animation({ leaf = "fadeSwitch",          enabled = true, speed = 3,   bezier = "std" })
+hl.animation({ leaf = "fadeDim",             enabled = true, speed = 4,   bezier = "std" })
+hl.animation({ leaf = "workspaces",          enabled = true, speed = 4,   bezier = "decel",  style = "slidefade 12%" })
+hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 3.5, bezier = "decel",  style = "slidefadevert 12%" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 2.5, bezier = "accel",  style = "slidefadevert 12%" })
 
 -- Blur on layers (floating Waybar islands & frosted Dunst notifications); ignore_alpha skips gaps
 for _, ns in ipairs({ "waybar", "notifications" }) do
     hl.layer_rule({ name = "blur-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.2 })
 end
+-- Waybar slides down from the top edge (at login and when focus mode gives it back)
+hl.layer_rule({ name = "waybar-anim", match = { namespace = "^waybar$" }, animation = "slide top" })
+-- Notifications slide in from the right edge instead of fading
+hl.layer_rule({ name = "notif-anim", match = { namespace = "^notifications$" }, animation = "slide right" })
 
 -- Quickshell overlays: self-animated (no Hyprland slide/fade); popups & musicpop use frosted glass blur
 hl.layer_rule({ name = "wallpicker", match = { namespace = "^wallpicker$" }, no_anim = true })
 hl.layer_rule({ name = "deskclock",  match = { namespace = "^deskclock$" },  no_anim = true })
+hl.layer_rule({ name = "island",     match = { namespace = "^island$" },     no_anim = true })
 hl.layer_rule({ name = "osd",        match = { namespace = "^osd" },         no_anim = true }) -- osd + osd-trigger
 hl.layer_rule({ name = "musicpop",   match = { namespace = "^musicpop$" },   no_anim = true, blur = true, ignore_alpha = 0.2 })
-hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad)$" }, no_anim = true, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad|overview|notifications)$" }, no_anim = true, blur = true, ignore_alpha = 0.2 })
 
 ------------------------------------------------------------
 -- Input
 ------------------------------------------------------------
 hl.config({
     input = {
-        kb_layout   = "us,ro",
-        kb_variant  = ",std",                 -- Romanian standard (correct ș, ț)
-        kb_options  = "grp:alt_shift_toggle", -- Alt+Shift switches layout
+        kb_layout   = "us",
         repeat_rate  = 35,
         repeat_delay = 250,
         follow_mouse = 1,
@@ -209,6 +259,9 @@ hl.bind(mod .. " + Y",      hl.dsp.exec_cmd(tfiles)) -- yazi
 hl.bind(mod .. " + Q",         hl.dsp.window.close())
 hl.bind(mod .. " + F",         hl.dsp.window.fullscreen())
 hl.bind(mod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + SHIFT + G",  hl.dsp.group.toggle())                          -- group windows into tabs / ungroup
+hl.bind(mod .. " + CTRL + Right", hl.dsp.group.next())                         -- next tab
+hl.bind(mod .. " + CTRL + Left",  hl.dsp.group.prev())                         -- previous tab
 hl.bind(mod .. " + T",         hl.dsp.layout("togglesplit"))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop")) -- log out
 
@@ -232,10 +285,13 @@ hl.bind(mod .. " + ALT + up",  hl.dsp.exec_cmd(bin .. "opacity up"))            
 hl.bind(mod .. " + ALT + down",hl.dsp.exec_cmd(bin .. "opacity down"))            -- decrease background opacity (-5%)
 hl.bind(mod .. " + M",         hl.dsp.exec_cmd(bin .. "musicpop"))                -- music popup with lyrics
 hl.bind(mod .. " + Tab",       hl.dsp.exec_cmd(bin .. "popup windows"))           -- window switcher across workspaces
+hl.bind(mod .. " + Z",          hl.dsp.exec_cmd(bin .. "focus"))                  -- focus mode: no bar/island/notifications, centered
+hl.bind(mod .. " + grave",     hl.dsp.exec_cmd(bin .. "popup overview"))          -- workspace overview with live previews
+hl.bind(mod .. " + I",         hl.dsp.exec_cmd(bin .. "popup notifications"))     -- notification center (dunst history)
 hl.bind(mod .. " + apostrophe",hl.dsp.exec_cmd(bin .. "popup notepad"))           -- quick auto-saved notepad
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(bin .. "popup control"))           -- quick settings control center
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd(bin .. "popup clipboard"))         -- clipboard history
-hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd(bin .. "deskclock toggle"))        -- toggle desktop clock widget
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/island ipc call island desk")) -- desktop clocks on/off
 hl.bind(mod .. " + period",    hl.dsp.exec_cmd(bin .. "popup emoji"))             -- emoji picker
 hl.bind(mod .. " + slash",     hl.dsp.exec_cmd(bin .. "popup keybinds"))          -- keybinds cheatsheet
 hl.bind(mod .. " + X",         hl.dsp.exec_cmd(bin .. "popup power"))             -- power menu
@@ -314,6 +370,7 @@ hl.window_rule({
     match = { class = ".*" },
     suppress_event = "maximize",
 })
+
 
 -- TUI windows opened from Waybar (nmtui, bluetui, wiremix, btop): floating, centered
 hl.window_rule({
