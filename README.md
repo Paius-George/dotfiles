@@ -46,7 +46,7 @@ Running it again only fixes what's missing. `./install.sh --links-only` just rel
 - **Automations:** battery saver on unplug or under 20%, night light from sunset to sunrise, focus mode (`SUPER + Z`: no bar, island or notifications)
 - **Theming:** `tools/src/bin/wallpaper-palette.rs` picks one accent from the wallpaper and adds matte greys (dark / light), `matugen` writes them into Hyprland, Waybar, Kitty, Hyprlock, Starship, Yazi, btop, cava, mpv `uosc`, GTK 3/4, Qt 5/6, Zen Browser, Fastfetch, Vim, Obsidian and every Quickshell panel. Fonts: Inter for the UI, JetBrains Mono Nerd Font in the terminal.
 - **Terminal greeting:** fastfetch with an animated ASCII logo made from any GIF: `fetch-gif FILE|URL [--blocks|--pixels] [--color] [--zoom N] [--rows N] [--play N]` (`tools/src/bin/fetch-gif.rs`). Kitty plays it by itself, no process stays behind, and it rests after 30 s, so an open terminal costs nothing; it follows the wallpaper colors. `fetch-gif off` puts a still ASCII knight there. The text next to it appears as cipher and resolves in a third of a second (`tools/src/bin/decrypt.rs`), and the lock screen shows a larger still of the same picture.
-- **Command line:** `eza` for `ls` / `ll` / `la` / `tree`, `bat` for `cat`, `delta` for git diffs, all in the terminal's 16 colors, so they follow the wallpaper.
+- **Command line:** `eza` for `ls` / `ll` / `la` / `tree`, `bat` for `cat`, `delta` for git diffs, all in the terminal's 16 colors, so they follow the wallpaper. `Ctrl+T` / `Alt+C` (fzf) preview files and folders with them.
 - **Apps:** Zen Browser, Kitty, Bash + Starship + `fzf` + `zoxide`, Vim, Yazi, Thunar, btop, mpv, `satty`, `wf-recorder`, `grim` + `slurp`, `tesseract`
 
 ## Structure

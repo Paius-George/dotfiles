@@ -129,7 +129,7 @@ PanelWindow {
                             source: pic
                             visible: pic.status === Image.Ready
                             maskEnabled: slot.image !== ""
-                            maskSource: roundMask
+                            maskSource: roundMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1
                         }
                         Rectangle {
                             id: roundMask

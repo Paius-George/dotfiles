@@ -74,7 +74,7 @@ Scope {
 
             Text {
                 text: root.dateStr.toUpperCase()
-                color: Qt.alpha(theme.clockInk, 0.75)
+                color: Qt.alpha(theme.clockInk, 0.9)
                 font { family: root.mono; pixelSize: 12; letterSpacing: 2.5 }
             }
             Text {
@@ -95,7 +95,7 @@ Scope {
                         required property int index
                         x: Math.round(index * (dayScale.width - 1) / 48)
                         width: 1; height: index % 12 === 0 ? 12 : 6
-                        color: Qt.alpha(theme.clockInk, index / 48 <= dayScale.pos ? 0.85 : 0.35)
+                        color: Qt.alpha(theme.clockInk, index / 48 <= dayScale.pos ? 0.95 : 0.5)
                     }
                 }
                 Repeater {
@@ -106,7 +106,7 @@ Scope {
                         x: index === 0 ? 0 : index === 4 ? dayScale.width - width : index * dayScale.width / 4 - width / 2
                         y: 17
                         text: modelData
-                        color: Qt.alpha(theme.clockInk, 0.6)
+                        color: Qt.alpha(theme.clockInk, 0.8)
                         font { family: root.mono; pixelSize: 10 }
                     }
                 }

@@ -89,7 +89,7 @@ Popup {
                     anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 14 }
                     text: btn.modelData.icon
                     color: btn.fg
-                    font { family: "Material Symbols Rounded"; pixelSize: 30; variableAxes: ({ "FILL": btn.sel ? 1 : 0 }) }
+                    font { family: "Material Symbols Rounded"; pixelSize: 30 }
                 }
                 Column {
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 }

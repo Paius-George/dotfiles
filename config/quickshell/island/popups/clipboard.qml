@@ -193,7 +193,7 @@ Popup {
                 Item {
                     anchors.fill: parent
                     layer.enabled: row.hasThumb
-                    layer.effect: MultiEffect { maskEnabled: true; maskSource: thumbMask }
+                    layer.effect: MultiEffect { maskEnabled: true; maskSource: thumbMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
 
                     Image {
                         anchors.fill: parent

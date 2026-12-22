@@ -259,16 +259,16 @@ Scope {
                                 paused: !root.playing
                             }
 
-                            Rectangle { id: discMask; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
-                            Rectangle { anchors.fill: parent; radius: width / 2; color: "#111111" }
+                            Rectangle { id: discMask; anchors.fill: parent; radius: width / 2; visible: false; layer { enabled: true; smooth: true; textureSize: Qt.size(400, 400) } }
+                            Rectangle { anchors { fill: parent; margins: 1 } radius: width / 2; color: "#111111" }
                             Image {
                                 anchors.fill: parent
                                 source: root.player?.trackArtUrl ?? ""
                                 fillMode: Image.PreserveAspectCrop
                                 sourceSize: Qt.size(300, 300)
                                 asynchronous: true
-                                layer.enabled: true
-                                layer.effect: MultiEffect { maskEnabled: true; maskSource: discMask }
+                                layer { enabled: true; smooth: true; textureSize: Qt.size(400, 400) }   // it turns: filter it
+                                layer.effect: MultiEffect { maskEnabled: true; maskSource: discMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }   // soft edge, no steps
                             }
                             // grooves
                             Repeater {
@@ -313,25 +313,18 @@ Scope {
                         }
                         Text {
                             width: parent.width
-                            text: "By " + (root.cleanTrack().artist || "Unknown artist")
+                            text: root.cleanTrack().artist || "Unknown artist"
                             color: theme.subtext
                             font.family: "Inter"
                             font.pixelSize: 12
                             elide: Text.ElideRight
                         }
-                        Rectangle {   // "Via <player>" chip
-                            height: 22
-                            width: via.implicitWidth + 16
-                            radius: 4
-                            color: theme.container
-                            Text {
-                                id: via
-                                anchors.centerIn: parent
-                                text: "Via " + (root.player?.identity ?? "")
-                                color: theme.text
-                                font.family: "Inter"
-                                font.pixelSize: 11
-                            }
+                        Text {
+                            width: parent.width
+                            text: root.player?.identity ?? ""
+                            color: Qt.alpha(theme.subtext, 0.7)
+                            font { family: "JetBrainsMono Nerd Font"; pixelSize: 10; letterSpacing: 1; capitalization: Font.AllUppercase }
+                            elide: Text.ElideRight
                         }
 
                         Item { width: 1; height: 4 }
@@ -343,19 +336,19 @@ Scope {
                             height: 16
                             readonly property real frac: root.length > 0 ? Math.min(1, (root.player?.position ?? 0) / root.length) : 0
 
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width; height: 2
-                                color: theme.containerHigh
-                                Rectangle { width: parent.width * seek.frac; height: parent.height; color: theme.primary }
-                            }
-                            Rectangle {
-                                x: seek.frac * (seek.width - width)
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 2; height: 16
-                                color: theme.primary
-                                scale: seekArea.pressed ? 1.25 : 1
-                                Behavior on scale { NumberAnimation { duration: 150 } }
+                            // the same ticks as the control center's gauges and the desktop clock's day scale
+                            readonly property int ticks: 46
+                            readonly property int needle: Math.round(frac * (ticks - 1))
+                            Repeater {
+                                model: seek.ticks
+                                Rectangle {
+                                    required property int index
+                                    x: Math.round(index * (seek.width - 2) / (seek.ticks - 1))
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 2
+                                    height: index === seek.needle ? 16 : 8
+                                    color: index <= seek.needle && root.length > 0 ? theme.primary : theme.outline
+                                }
                             }
                             MouseArea {
                                 id: seekArea
@@ -377,9 +370,9 @@ Scope {
                         Row {
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 12
-                            CtrlButton { icon: "skip_previous"; enabled: root.player?.canGoPrevious ?? false; onClicked: root.player.previous() }
-                            CtrlButton { icon: root.playing ? "pause" : "play_arrow"; big: true; onClicked: root.player.togglePlaying() }
-                            CtrlButton { icon: "skip_next"; enabled: root.player?.canGoNext ?? false; onClicked: root.player.next() }
+                            CtrlButton { icon: "󰒮"; anchors.verticalCenter: parent.verticalCenter; enabled: root.player?.canGoPrevious ?? false; onClicked: root.player.previous() }
+                            CtrlButton { icon: root.playing ? "󰏤" : "󰐊"; big: true; onClicked: root.player.togglePlaying() }
+                            CtrlButton { icon: "󰒭"; anchors.verticalCenter: parent.verticalCenter; enabled: root.player?.canGoNext ?? false; onClicked: root.player.next() }
                         }
                     }
                 }
@@ -418,11 +411,11 @@ Scope {
                     width: parent.width
                     height: 230
 
-                    Rectangle {
+                    Text {
                         id: lyricsChip
-                        height: 26; width: lyricsLabel.implicitWidth + 24; radius: 4
-                        color: theme.primary
-                        Text { id: lyricsLabel; anchors.centerIn: parent; text: "Lyrics"; color: theme.primaryText; font.family: "Inter"; font.pixelSize: 12; font.bold: true }
+                        text: "LYRICS"
+                        color: theme.subtext
+                        font { family: "JetBrainsMono Nerd Font"; pixelSize: 11; weight: Font.Medium; letterSpacing: 2 }
                     }
 
                     Text {
@@ -492,9 +485,9 @@ Scope {
             anchors.centerIn: parent
             text: btn.icon
             color: btn.big ? theme.primaryText : theme.text
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: btn.big ? 26 : 22
-            font.variableAxes: ({ "FILL": 1 })
+            // Nerd Font: filled Material Symbols come out with holes at this scale
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: btn.big ? 24 : 19
         }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.clicked() }
     }

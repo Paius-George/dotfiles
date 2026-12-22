@@ -52,6 +52,10 @@ if command -v fzf >/dev/null; then
     command -v fd >/dev/null && export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
     export FZF_CTRL_T_COMMAND="${FZF_DEFAULT_COMMAND:-}"
     export FZF_DEFAULT_OPTS='--height=45% --layout=reverse --border=rounded --margin=1 --padding=0,1 --info=inline-right --color=bg+:-1,gutter:-1,hl:4,hl+:4:bold,pointer:4,prompt:4,marker:2,border:8'
+    # previews: the file's text (bat) for Ctrl+T, the folder's tree (eza) for Alt+C; not in narrow terminals
+    command -v fd >/dev/null && export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+    command -v bat >/dev/null && export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=plain --line-range=:200 -- {}' --preview-window='right,55%,border-left,<30(hidden)'"
+    command -v eza >/dev/null && export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons=always --color=always --group-directories-first -- {} | head -100' --preview-window='right,55%,border-left,<30(hidden)'"
     eval "$(fzf --bash)"
 fi
 
