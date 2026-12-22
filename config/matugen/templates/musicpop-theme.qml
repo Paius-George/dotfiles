@@ -15,5 +15,4 @@ QtObject {
     readonly property color subtext:        "{{colors.on_surface_variant.default.hex}}"
     readonly property color outline:        "{{colors.outline_variant.default.hex}}"
     readonly property color shadow:         "{{colors.shadow.default.hex}}"
-    readonly property color clockInk:       "{{clock_ink}}"
 }

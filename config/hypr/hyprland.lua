@@ -276,7 +276,7 @@ hl.bind(mod .. " + I",         hl.dsp.exec_cmd(bin .. "popup notifications"))   
 hl.bind(mod .. " + apostrophe",hl.dsp.exec_cmd(bin .. "popup notepad"))           -- quick auto-saved notepad
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(bin .. "popup control"))           -- quick settings control center
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd(bin .. "popup clipboard"))         -- clipboard history
-hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/island ipc call island desk")) -- desktop clock: card / free / hidden
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/island ipc call island desk")) -- open / close the desktop clock window
 hl.bind(mod .. " + period",    hl.dsp.exec_cmd(bin .. "popup emoji"))             -- emoji picker
 hl.bind(mod .. " + slash",     hl.dsp.exec_cmd(bin .. "popup keybinds"))          -- keybinds cheatsheet
 hl.bind(mod .. " + X",         hl.dsp.exec_cmd(bin .. "popup power"))             -- power menu
@@ -386,8 +386,18 @@ hl.window_rule({
 -- Center non-pinned floating Wayland windows by default
 hl.window_rule({
     name   = "center-floating",
-    match  = { float = true, xwayland = false, pin = false },
+    match  = { float = true, xwayland = false, pin = false, title = "negative:^deskclock$" },
     center = true,
+})
+
+-- Desktop clock (Quickshell window): starts floating in the bottom-left corner
+hl.window_rule({
+    name             = "deskclock",
+    match            = { title = "^deskclock$" },
+    float            = true,
+    size             = "640 296",
+    move             = "24 (monitor_h-window_h-24)",
+    no_initial_focus = true,
 })
 
 -- Fix drag & drop in XWayland apps

@@ -284,8 +284,8 @@ ShellRoot {
         }
         // focus mode (~/.local/bin/focus): hide the pill without restarting the process
         function hide(on: bool): void { root.hidden = on; }
-        // SUPER+SHIFT+C: desktop clock on a card, straight on the wallpaper, hidden
-        function desk(): void { deskClock.cycle(); }
+        // SUPER+SHIFT+C: open / close the desktop clock window
+        function desk(): void { deskClock.toggle(); }
     }
 
     Variants {

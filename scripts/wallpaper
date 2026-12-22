@@ -55,7 +55,7 @@ apply_colors() {
   local img="$1" mode="$2" palette
   # matugen fills the templates; the colors themselves come from wallpaper-palette
   # (matte greys + one accent, tools/src/bin/wallpaper-palette.rs)
-  palette=$("$HOME/.local/bin/wallpaper-palette" "$img" "$mode" "$(cat "$ACCENT_FILE" 2>/dev/null || echo gray)") || palette='{"clock_ink":"#f2f2f4"}'
+  palette=$("$HOME/.local/bin/wallpaper-palette" "$img" "$mode" "$(cat "$ACCENT_FILE" 2>/dev/null || echo gray)") || palette='{"neutral":"no"}'
   [[ $palette == *'"neutral":"yes"'* ]] && echo yes > "$NEUTRAL_FILE" || echo no > "$NEUTRAL_FILE"
   matugen image "$img" -m "$mode" -t scheme-monochrome --prefer saturation --import-json-string "$palette" -q
   if command -v gsettings >/dev/null; then

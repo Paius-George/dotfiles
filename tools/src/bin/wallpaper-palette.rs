@@ -9,8 +9,7 @@
 //! `wallpaper-palette --accents dark|light` prints with their colors (the control center
 //! offers them). It is ignored when the image has a color of its own.
 //!
-//! Extra keys: {{clock_ink}}, the desktop clock's color, dark on a bright wallpaper;
-//! {{neutral}}, "yes" for a black-and-white image.
+//! One extra key: {{neutral}}, "yes" for a black-and-white image.
 //! ffmpeg does the decoding, so every image and video format works.
 
 use std::process::{Command, exit};
@@ -168,19 +167,6 @@ fn accent(px: &[Lch], light: bool) -> Option<Accent> {
     Some(tinted(h, (vivid * 1.4).clamp(0.13, 0.2), light))
 }
 
-/// Text color for a part of the screen (fractions of its size)
-fn ink(px: &[Lch], x: (f64, f64), y: (f64, f64)) -> &'static str {
-    let at = |f: f64, n: usize| (f * n as f64) as usize;
-    let (mut sum, mut n) = (0.0, 0.0);
-    for row in at(y.0, H)..at(y.1, H) {
-        for p in &px[row * W + at(x.0, W)..row * W + at(x.1, W)] {
-            sum += p.l;
-            n += 1.0;
-        }
-    }
-    if sum / n > 0.68 { "#141416" } else { "#f2f2f4" }
-}
-
 fn pixels(path: &str) -> Option<Vec<Lch>> {
     let vf = format!("scale={W}:{H}:force_original_aspect_ratio=increase:flags=area,crop={W}:{H}");
     let out = Command::new("ffmpeg")
@@ -215,7 +201,6 @@ fn main() {
     let own = accent(&px, light);
     let is_neutral = if own.is_none() { "yes" } else { "no" };
     let accent = own.or_else(|| chosen(choice, light)).unwrap_or_else(|| neutral(light));
-    let clock = if px.is_empty() { "#f2f2f4" } else { ink(&px, (0.02, 0.46), (0.7, 0.97)) };
 
     let mut roles: Vec<(&str, &str)> = ROLES.iter().map(|&(name, d, l)| (name, if light { l } else { d })).collect();
     let on_container = if light { "#141416" } else { "#ececee" };
@@ -234,7 +219,7 @@ fn main() {
             format!(r#""{name}":{{"default":{v},"dark":{v},"light":{v}}}"#)
         })
         .collect();
-    println!(r#"{{"clock_ink":"{clock}","neutral":"{is_neutral}","colors":{{{}}}}}"#, colors.join(","));
+    println!(r#"{{"neutral":"{is_neutral}","colors":{{{}}}}}"#, colors.join(","));
 }
 
 #[cfg(test)]

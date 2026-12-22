@@ -1,40 +1,95 @@
-// Desktop clocks, part of the island process (was its own Quickshell instance).
-// On WlrLayer.Bottom: above static & video wallpapers, below all windows, click-through.
+// Desktop clock, part of the island process (was its own Quickshell instance).
+//
+// A normal window (title "deskclock", so it can be moved, tiled with SUPER+V, sent to
+// another workspace or closed) with the clock, the month, the day as a 24 h scale and how
+// far the year is. Its background follows the opacity level of SUPER+A like the terminals.
+// SUPER+SHIFT+C (`island desk`) opens and closes it; that is remembered for the next login.
+// Floating windows are always above tiled ones, so while it floats it steps aside: hidden as
+// soon as its workspace has another window, back when that workspace is empty again.
 //
 // Depth effect: when ~/.local/bin/depthclock has cut the wallpaper's subject out
 // (~/.cache/wallpaper/depth.json), a big clock is drawn on every screen *behind* the
-// subject: clock first, then the cut-out on top, aligned like awww's crop-to-fill.
-// Otherwise (videos, no clear subject) the bottom-left block is shown: clock, month,
-// the day as a 24 h scale and how far the year is, like the browser's start page.
-// SUPER+SHIFT+C (`island desk`): on a matte card, straight on the wallpaper, hidden.
+// subject, below all windows and click-through: clock first, then the cut-out on top,
+// aligned like awww's crop-to-fill.
 
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 Scope {
     id: root
-    // "card" (on a matte panel), "free" (straight on the wallpaper) or "off"; remembered
-    property string style: ["card", "free", "off"].includes(saved.text().trim()) ? saved.text().trim() : "card"
-    readonly property bool shown: style !== "off"
-    readonly property bool card: style !== "free"
-    readonly property color ink: card ? theme.text : theme.clockInk
+    property bool open: saved.text().trim() !== "off"
     FileView {
         id: saved
         path: Quickshell.env("HOME") + "/.cache/deskclock"
         blockLoading: true
         printErrors: false
     }
-    function cycle(): void {
-        // the depth clock has no card
-        style = style === "off" ? "card" : style === "card" && !depthOn ? "free" : "off";
-        saved.setText(style + "\n");
+    function setOpen(on: bool): void {
+        open = on;
+        saved.setText(on ? "on\n" : "off\n");
+    }
+    // SUPER+SHIFT+C: asked for by hand, so it also opens over other windows
+    function toggle(): void {
+        const on = !state.shown;
+        if (on) state.home = Hyprland.focusedWorkspace?.id ?? 1;
+        state.forced = on && crowded;
+        state.shown = on;
+        setOpen(on);
+    }
+
+    // ---- stepping aside; kept when the shell reloads (every wallpaper change) ----
+    PersistentProperties {
+        id: state
+        reloadableId: "deskclock"
+        property bool shown: false
+        property bool forced: false
+        property int home: 0       // the workspace it is on, or was on when it was hidden
+    }
+    readonly property var own: Hyprland.toplevels.values.find(t => t.title === win.title) ?? null
+    readonly property int ownWorkspace: own?.workspace?.id ?? 0
+    readonly property int focusedWorkspace: Hyprland.focusedWorkspace?.id ?? 0
+    readonly property bool tiled: own?.lastIpcObject?.floating === false
+    readonly property bool crowded: Hyprland.toplevels.values.some(t => t !== own && t.workspace?.id === state.home)
+    onOwnWorkspaceChanged: if (ownWorkspace > 0) state.home = ownWorkspace     // moved by hand
+    onFocusedWorkspaceChanged: place()
+    onTiledChanged: place()
+    onCrowdedChanged: place()
+    function place(): void {
+        if (!open || focusedWorkspace === 0) return;
+        if (state.home === 0) state.home = focusedWorkspace;
+        if (state.shown) {
+            if (crowded && !tiled && !state.forced) state.shown = false;
+        } else if (!crowded && focusedWorkspace === state.home) {
+            state.forced = false;
+            state.shown = true;
+        }
+    }
+    // Quickshell learns that a window was tiled or floated only when it asks again
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) { if (e.name === "changefloatingmode") Hyprland.refreshToplevels(); }
+    }
+
+    // background level in percent, written by ~/.local/bin/opacity
+    readonly property real level: {
+        const n = parseInt(levelFile.text());
+        return isNaN(n) ? 1 : Math.max(0, Math.min(100, n)) / 100;
+    }
+    FileView {
+        id: levelFile
+        path: Quickshell.env("HOME") + "/.cache/hypr/opacity"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
     }
 
     // fade in when the session starts instead of popping in
     property bool started: false
-    Timer { interval: 450; running: true; onTriggered: root.started = true }
+    Timer { interval: 450; running: true; onTriggered: { root.started = true; root.place(); } }
 
     Theme { id: theme }
 
@@ -84,32 +139,22 @@ Scope {
         }
     }
 
-    PanelWindow {
-        visible: root.shown && ((!root.depthOn && root.started) || col.opacity > 0.01)
-        anchors { left: true; bottom: true }
-        margins { left: 36; bottom: 32 }
-        implicitWidth: col.implicitWidth + (root.card ? 56 : 16)
-        implicitHeight: col.implicitHeight + (root.card ? 48 : 16)
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Bottom
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "deskclock"
-        mask: Region {}   // 100% click-through
+    FloatingWindow {
+        id: win
+        title: "deskclock"
+        visible: state.shown
+        implicitWidth: col.implicitWidth + 56
+        implicitHeight: col.implicitHeight + 48
+        minimumSize: Qt.size(300, 150)
+        color: Qt.alpha(theme.surface, root.level)
+        surfaceFormat { opaque: false }
+        onClosed: { state.shown = false; root.setOpen(false); }
 
-        Rectangle {   // matte card, so the small text can be read on any picture
-            visible: root.card
-            anchors.fill: parent
-            opacity: col.opacity
-            color: theme.surface
-            radius: 5
-            border { width: 1; color: theme.outline }
-        }
         Column {
             id: col
             anchors.centerIn: parent
-            opacity: root.depthOn || !root.started ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutQuad } }
+            // follows the window when it is tiled or resized
+            scale: Math.min(1.6, (win.width - 40) / implicitWidth, (win.height - 32) / implicitHeight)
             spacing: 14
 
             Row {
@@ -118,18 +163,18 @@ Scope {
                 Column {
                     anchors.bottom: parent.bottom
                     spacing: 2
-                    DeskLabel { ink: root.ink; text: root.dateStr.toUpperCase() }
+                    DeskLabel { ink: theme.text; text: root.dateStr.toUpperCase() }
                     Text {
                         text: root.hours + ":" + root.mins
-                        color: root.ink
+                        color: theme.text
                         font { family: root.mono; pixelSize: 118; weight: Font.Light; letterSpacing: -7 }
                         lineHeight: 0.92
                     }
                 }
-                Rectangle { width: 1; height: parent.height - 8; anchors.bottom: parent.bottom; color: Qt.alpha(root.ink, 0.35) }
+                Rectangle { width: 1; height: parent.height - 8; anchors.bottom: parent.bottom; color: Qt.alpha(theme.text, 0.35) }
                 Column {
                   spacing: 10
-                  DeskLabel { ink: root.ink; x: 9; text: "WEEK " + root.month.week }
+                  DeskLabel { ink: theme.text; x: 9; text: "WEEK " + root.month.week }
                   Grid {
                     columns: 7
                     Repeater {
@@ -139,7 +184,7 @@ Scope {
                             width: 28; height: 22
                             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                             text: modelData
-                            color: Qt.alpha(root.ink, 0.65)
+                            color: Qt.alpha(theme.text, 0.65)
                             font { family: root.mono; pixelSize: 11 }
                         }
                     }
@@ -156,7 +201,7 @@ Scope {
                                 anchors.centerIn: parent
                                 visible: cell.day > 0
                                 text: cell.day
-                                color: cell.on ? theme.primaryText : Qt.alpha(root.ink, cell.index % 7 > 4 ? 0.65 : 0.95)
+                                color: cell.on ? theme.primaryText : Qt.alpha(theme.text, cell.index % 7 > 4 ? 0.65 : 0.95)
                                 font { family: root.mono; pixelSize: 12; weight: cell.on ? Font.Bold : Font.Normal }
                             }
                         }
@@ -168,7 +213,7 @@ Scope {
             Item {
                 id: dayScale
                 width: head.width; height: 30
-                DeskScale { ink: root.ink; accent: theme.primary; width: parent.width; pos: (root.now.getHours() + root.now.getMinutes() / 60) / 24 }
+                DeskScale { ink: theme.text; accent: theme.primary; width: parent.width; pos: (root.now.getHours() + root.now.getMinutes() / 60) / 24 }
                 Repeater {
                     model: ["00", "06", "12", "18", "24"]
                     Text {
@@ -177,7 +222,7 @@ Scope {
                         x: index === 0 ? 0 : index === 4 ? dayScale.width - width : index * dayScale.width / 4 - width / 2
                         y: 17
                         text: modelData
-                        color: Qt.alpha(root.ink, 0.8)
+                        color: Qt.alpha(theme.text, 0.8)
                         font { family: root.mono; pixelSize: 10 }
                     }
                 }
@@ -185,8 +230,8 @@ Scope {
             // the year, one tick per week
             Row {
                 spacing: 18
-                DeskLabel { id: yearLabel; ink: root.ink; text: `${root.month.year}  ${root.month.yearDay}/${root.month.yearDays}` }
-                DeskScale { ink: root.ink; accent: theme.primary;
+                DeskLabel { id: yearLabel; ink: theme.text; text: `${root.month.year}  ${root.month.yearDay}/${root.month.yearDays}` }
+                DeskScale { ink: theme.text; accent: theme.primary;
                     anchors.verticalCenter: parent.verticalCenter
                     width: head.width - yearLabel.width - parent.spacing
                     count: 53; major: 52
@@ -204,7 +249,7 @@ Scope {
             required property var modelData
             screen: modelData
             // stays mapped while fading out
-            visible: root.shown && (root.depthOn || big.opacity > 0.01)
+            visible: root.depthOn || big.opacity > 0.01
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
