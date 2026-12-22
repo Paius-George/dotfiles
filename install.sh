@@ -111,6 +111,19 @@ fi
 link_all
 fc-cache -f >/dev/null 2>&1 || true
 
+# Rust helpers: tools/src/bin -> ~/.local/bin, the Waybar workspaces module -> ~/.local/lib/waybar
+step "Building tools"
+if cargo build --release --quiet --manifest-path "$REPO/tools/Cargo.toml"; then
+  for src in "$REPO"/tools/src/bin/*.rs; do
+    install -Dm755 "$REPO/tools/target/release/$(basename "$src" .rs)" "$HOME/.local/bin/$(basename "$src" .rs)"
+  done
+  install -Dm755 "$REPO/tools/target/release/libwaybar_workspaces.so" "$HOME/.local/lib/waybar/workspaces.so"
+  # animated fastfetch logo (Muybridge's galloping horse, public domain); keeps a chosen one
+  [[ -e $HOME/.local/share/fetch-gif/logo ]] || "$HOME/.local/bin/fetch-gif" "$REPO/config/fastfetch/horse.gif" || true
+else
+  warn "tools did not build; no wallpaper accent and no workspaces in the bar"
+fi
+
 # ---- 4. extras, theme ------------------------------------------------------------
 step "Depth clock (rembg, cuts the subject out of the wallpaper)"
 if [[ -x $HOME/.local/share/pipx/venvs/rembg/bin/python ]]; then
@@ -133,11 +146,13 @@ else
     ln -sf "$wp" "$HOME/.cache/wallpaper/current"
     ln -sf "$wp" "$HOME/.cache/wallpaper/color-src"
     touch "$HOME/.cache/wallpaper/first-run"     # `wallpaper --restore` shows it at first login
-    matugen image "$wp" -m dark -t scheme-smart --prefer saturation -q || warn "matugen failed"
+    matugen image "$wp" -m dark -t scheme-monochrome --prefer saturation -q \
+      --import-json-string "$("$HOME/.local/bin/wallpaper-palette" "$wp" dark)" || warn "matugen failed"
     echo "  from $(basename "$wp")"
   else
-    matugen color hex "#8aadf4" -m dark -t scheme-tonal-spot -q || warn "matugen failed"
-    echo "  neutral blue (no images in ~/Pictures/Wallpapers yet; add some, then SUPER+W)"
+    matugen color hex "#e6e6e6" -m dark -t scheme-monochrome -q \
+      --import-json-string "$("$HOME/.local/bin/wallpaper-palette" /dev/null dark)" || warn "matugen failed"
+    echo "  neutral greys (no images in ~/Pictures/Wallpapers yet; add some, then SUPER+W)"
   fi
 fi
 

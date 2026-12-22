@@ -46,6 +46,7 @@ output_path = "~/.config/quickshell/island/popups/Theme.qml"
 [templates.fastfetch]
 input_path  = "~/.config/matugen/templates/fastfetch.jsonc"
 output_path = "~/.config/fastfetch/config.jsonc"
+post_hook   = "setsid -f ~/.local/bin/fetch-gif refresh >/dev/null 2>&1 || true"   # the animated logo follows the colors
 
 [templates.hypr-colors]
 input_path  = "~/.config/matugen/templates/hypr-colors.lua"

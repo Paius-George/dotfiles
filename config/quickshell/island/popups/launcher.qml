@@ -92,7 +92,7 @@ Popup {
             anchors.verticalCenter: parent.verticalCenter
             text: "Applications"
             color: pop.theme.text
-            font { family: "Inter"; pixelSize: 16; bold: true }
+            font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
         }
         Text {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -107,7 +107,7 @@ Popup {
         id: searchBox
         y: header.height + 12
         width: parent.width; height: 42
-        radius: 12
+        radius: 4
         color: pop.theme.container
         border.width: search.activeFocus ? 1 : 0
         border.color: pop.theme.primary
@@ -155,7 +155,7 @@ Popup {
         y: searchBox.y + searchBox.height + 10
         width: parent.width
         height: visible ? 52 : 0
-        radius: 12
+        radius: 4
         color: Qt.alpha(pop.theme.primary, 0.14)
         border.width: 1
         border.color: Qt.alpha(pop.theme.primary, 0.5)
@@ -208,7 +208,11 @@ Popup {
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationWraps: true
 
-        highlight: Rectangle { radius: 12; color: pop.theme.containerHigh }
+        highlight: Rectangle {
+            radius: 4
+            color: pop.theme.containerHigh
+            Rectangle { width: 2; height: parent.height - 16; anchors.verticalCenter: parent.verticalCenter; color: pop.theme.primary }
+        }
 
         delegate: Item {
             id: row
@@ -267,7 +271,7 @@ Popup {
                 id: tuiBadge
                 visible: row.modelData.terminal
                 anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                width: 34; height: 20; radius: 6
+                width: 34; height: 20; radius: 4
                 color: Qt.alpha(pop.theme.primary, 0.14)
                 Text {
                     anchors.centerIn: parent

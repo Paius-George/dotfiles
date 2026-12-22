@@ -7,7 +7,6 @@
 // Children go inside the card; the card grows with them.
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -24,7 +23,7 @@ PanelWindow {
     default property alias content: body.data
     readonly property Theme theme: Theme {}
 
-    // Closing plays a short fade/shrink first, then `finished` tells the island to destroy it.
+    // Closing plays the drawer backwards first, then `finished` tells the island to destroy it.
     signal finished()
     property bool closing: false
     function close() {
@@ -33,7 +32,7 @@ PanelWindow {
         card.shown = false;
         quitTimer.start();
     }
-    Timer { id: quitTimer; interval: 220; onTriggered: win.finished() }   // after the close animation
+    Timer { id: quitTimer; interval: win.closeMs + 20; onTriggered: win.finished() }   // after the close animation
 
     // Run a command after the popup is gone (so it isn't in screenshots and
     // keyboard focus is back on the previous window).
@@ -45,7 +44,7 @@ PanelWindow {
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: dim && card.shown ? Qt.rgba(0, 0, 0, 0.35) : "transparent"
-    Behavior on color { ColorAnimation { duration: 300; easing.type: Easing.OutCubic } }
+    Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -53,68 +52,49 @@ PanelWindow {
 
     MouseArea { anchors.fill: parent; enabled: !win.closing; onClicked: win.close() }
 
-    // Start the open animation once the layer has its real size (Qt only starts
-    // ticking it when the window is first shown, so no frame of it is lost)
-    readonly property bool ready: width > 0 && height > 0
-    onReadyChanged: if (ready && !closing) card.shown = true
-    Component.onCompleted: if (ready) card.shown = true
+    // Start the open animation on the first drawn frame. Earlier than that (onCompleted) the
+    // Behaviors below are not active yet and the panel would jump open without any motion.
+    FrameAnimation { running: !card.shown && !win.closing; onTriggered: card.shown = true }
 
-    // The card and its shadow move as one. The position itself is never animated
-    // (otherwise the card slides in from the corner while the layer gets its size):
-    // only a short drop + zoom + fade, growing out of the clock for "top" popups,
-    // out of the right edge for side panels, from the middle for centered ones.
+    // Every panel opens out of a line, like a drawer: "top" and "right" ones out of the
+    // bar's bottom edge, centered ones out of their middle. The
+    // frame grows, the content stays still and appears just after it. Nothing is scaled
+    // or blurred, so each frame is cheap.
+    readonly property int openMs: 170
+    readonly property int closeMs: 110
+
     Item {
         id: panel
+        readonly property bool side: win.place === "right"
+        property real reveal: card.shown ? 1 : 0
+        Behavior on reveal {
+            NumberAnimation {
+                duration: card.shown ? win.openMs : win.closeMs
+                easing.type: card.shown ? Easing.OutQuart : Easing.InQuad
+            }
+        }
+        clip: true
+        visible: reveal > 0
         width: card.width
-        height: card.height
-        x: win.place === "right" ? win.width - width - 10 : Math.round((win.width - width) / 2)
-        y: win.place === "top" ? 36 : win.place === "right" ? 42 : Math.round((win.height - height) / 2)
+        height: Math.max(1, Math.round(card.height * reveal))
+        x: side ? win.width - width - 6 : Math.round((win.width - width) / 2)
+        // on the bar's bottom line (6 px gap + 30 px bar)
+        y: win.place !== "center" ? 35 : Math.round((win.height - height) / 2)
 
-        readonly property bool shown: card.shown
-        // Opening: Hyprland fades the whole layer in (layer rule "popups"), so the blur
-        // behind the glass fades in with it instead of popping on at once; here the card
-        // only settles into place on a gentle ease-out (no fast start).
-        // Closing: a short soft fade + shrink, then the process exits.
-        readonly property var easeOut: [0.33, 1, 0.68, 1, 1, 1]     // ease-out cubic
-        readonly property var easeIn:  [0.32, 0, 0.67, 0, 1, 1]     // ease-in cubic
-        readonly property int openMs: 500
-        readonly property int closeMs: 200
-
-        opacity: win.closing ? 0 : 1
-        scale: shown ? 1 : (win.place === "center" ? 0.95 : 0.97)
-        transformOrigin: win.place === "top" ? Item.Top : win.place === "right" ? Item.TopRight : Item.Center
-        transform: Translate {
-            x: win.place === "right" && !panel.shown ? 16 : 0
-            y: panel.shown || win.place === "right" ? 0 : win.place === "top" ? -10 : 8
-            Behavior on x { NumberAnimation { duration: panel.shown ? panel.openMs : panel.closeMs; easing.type: Easing.BezierSpline; easing.bezierCurve: panel.shown ? panel.easeOut : panel.easeIn } }
-            Behavior on y { NumberAnimation { duration: panel.shown ? panel.openMs : panel.closeMs; easing.type: Easing.BezierSpline; easing.bezierCurve: panel.shown ? panel.easeOut : panel.easeIn } }
-        }
-        Behavior on opacity { NumberAnimation { duration: panel.closeMs; easing.type: Easing.BezierSpline; easing.bezierCurve: panel.easeIn } }
-        Behavior on scale { NumberAnimation { duration: panel.shown ? panel.openMs : panel.closeMs; easing.type: Easing.BezierSpline; easing.bezierCurve: panel.shown ? panel.easeOut : panel.easeIn } }
-
-        // macOS-style panel shadow: wide, soft, falling slightly downward
-        RectangularShadow {
-            anchors.fill: card
-            radius: card.radius
-            blur: 48
-            spread: 0
-            offset: Qt.vector2d(0, 14)
-            color: Qt.rgba(0, 0, 0, 0.30)
+        Glass {
+            anchors.fill: parent
+            color: win.theme.surface; line: win.theme.outline
+            topLeftRadius: win.place === "center" ? 5 : 0
+            topRightRadius: topLeftRadius
         }
 
-        Rectangle {
+        Item {
             id: card
+            property bool shown: false
             width: win.cardWidth
             height: win.cardHeight > 0 ? win.cardHeight : body.childrenRect.height + 2 * win.padding
-            radius: 18
-            color: "transparent"
-            clip: true
-
-            // liquid glass (Glass.qml): Hyprland blurs what is behind (layer rule "popups")
-            Glass { anchors.fill: parent; radius: card.radius }
-
-            property bool shown: false
-            Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: panel.easeOut } }
+            y: win.place === "center" ? Math.round((panel.height - height) / 2) : 0
+            Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutQuart } }
 
             MouseArea { anchors.fill: parent }   // clicks on the card don't close it
 
@@ -124,6 +104,13 @@ PanelWindow {
                 width: card.width - 2 * win.padding
                 height: childrenRect.height
                 focus: true
+                opacity: card.shown ? 1 : 0
+                Behavior on opacity {
+                    SequentialAnimation {
+                        PauseAnimation { duration: card.shown ? 50 : 0 }
+                        NumberAnimation { duration: card.shown ? 110 : 70 }
+                    }
+                }
                 Component.onCompleted: forceActiveFocus()
                 Keys.onEscapePressed: win.close()
             }

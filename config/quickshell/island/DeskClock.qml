@@ -25,6 +25,7 @@ Scope {
     property string hours: Qt.formatDateTime(new Date(), "HH")
     property string mins:  Qt.formatDateTime(new Date(), "mm")
     property string dateStr: Qt.formatDateTime(new Date(), "dddd, dd MMMM")
+    readonly property string mono: "JetBrainsMono Nerd Font"
 
     // ---- depth state from depthclock ----
     property var depth: ({ depth: false })
@@ -71,37 +72,45 @@ Scope {
             Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutQuad } }
             spacing: 2
 
-            Row {
-                spacing: 2
-                Text {
-                    text: root.hours
-                    color: Qt.alpha(theme.primary, 0.92)
-                    font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 64; weight: Font.ExtraBold }
-                    style: Text.Raised
-                    styleColor: Qt.rgba(0, 0, 0, 0.45)
-                }
-                Text {
-                    text: ":"
-                    color: Qt.alpha(theme.text, 0.45)
-                    font { family: "Inter"; pixelSize: 60; weight: Font.Bold }
-                    style: Text.Raised
-                    styleColor: Qt.rgba(0, 0, 0, 0.4)
-                }
-                Text {
-                    text: root.mins
-                    color: Qt.alpha(theme.text, 0.90)
-                    font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 64; weight: Font.Light }
-                    style: Text.Raised
-                    styleColor: Qt.rgba(0, 0, 0, 0.45)
-                }
-            }
-
             Text {
-                text: root.dateStr
-                color: Qt.alpha(theme.subtext, 0.85)
-                font { family: "Inter"; pixelSize: 13; letterSpacing: 1.2 }
-                style: Text.Raised
-                styleColor: Qt.rgba(0, 0, 0, 0.45)
+                text: root.dateStr.toUpperCase()
+                color: Qt.alpha(theme.clockInk, 0.75)
+                font { family: root.mono; pixelSize: 12; letterSpacing: 2.5 }
+            }
+            Text {
+                id: digits
+                text: root.hours + ":" + root.mins
+                color: theme.clockInk
+                font { family: root.mono; pixelSize: 118; weight: Font.Light; letterSpacing: -7 }
+                lineHeight: 0.92
+            }
+            // the day as a 24 h scale: one tick per half hour, the accent needle is now
+            Item {
+                id: dayScale
+                width: digits.implicitWidth - 12; height: 34
+                readonly property real pos: (Number(root.hours) + Number(root.mins) / 60) / 24
+                Repeater {
+                    model: 49
+                    Rectangle {
+                        required property int index
+                        x: Math.round(index * (dayScale.width - 1) / 48)
+                        width: 1; height: index % 12 === 0 ? 12 : 6
+                        color: Qt.alpha(theme.clockInk, index / 48 <= dayScale.pos ? 0.85 : 0.35)
+                    }
+                }
+                Repeater {
+                    model: ["00", "06", "12", "18", "24"]
+                    Text {
+                        required property string modelData
+                        required property int index
+                        x: index === 0 ? 0 : index === 4 ? dayScale.width - width : index * dayScale.width / 4 - width / 2
+                        y: 17
+                        text: modelData
+                        color: Qt.alpha(theme.clockInk, 0.6)
+                        font { family: root.mono; pixelSize: 10 }
+                    }
+                }
+                Rectangle { x: Math.round(dayScale.pos * dayScale.width) - 1; y: -5; width: 2; height: 20; color: theme.primary }
             }
         }
     }

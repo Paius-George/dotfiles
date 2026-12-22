@@ -24,13 +24,13 @@
   .search-wrapper input {
     background-color: var(--newtab-background-color-secondary) !important;
     border: 1px solid color-mix(in srgb, {{colors.outline_variant.default.hex}} 65%, transparent) !important;
-    border-radius: 14px !important;
+    border-radius: 5px !important;
     box-shadow: none !important;
   }
 
   .top-site-outer .tile {
     background-color: var(--newtab-background-color-secondary) !important;
-    border-radius: 14px !important;
+    border-radius: 5px !important;
     border: 1px solid color-mix(in srgb, {{colors.outline_variant.default.hex}} 45%, transparent) !important;
   }
 

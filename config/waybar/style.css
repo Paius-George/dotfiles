@@ -1,238 +1,54 @@
-/* Full-width transparent Waybar, macOS menu bar style: no background, monochrome,
-   the wallpaper accent only on states that need attention (Matugen colors) */
+/* Floating matte bar. Greys only; the wallpaper accent marks the active workspace and
+   unread notifications. Panels open out of its bottom edge (island/popups/Popup.qml). */
 
 @import "colors.css";
 
-@define-color bg @background;
-@define-color fg @foreground;
-@define-color red @accent;
-
 * {
   border: none;
-  padding: 0px;
+  padding: 0;
   min-height: 0;
-  font-family: "Inter", "JetBrainsMono Nerd Font", "WenQuanYi Zen Hei";
+  font-family: "Inter", "JetBrainsMono Nerd Font", "Source Han Sans JP";
   font-feature-settings: "tnum";
   font-weight: 500;
-  font-size: 13.5px;
-  /* a soft shadow keeps the text readable on light wallpapers */
-  text-shadow: 0 1px 3px alpha(black, 0.45);
+  font-size: 13px;
+  color: @foreground;
 }
 
-window#waybar {
-  background-color: transparent;
-}
+window#waybar { background: transparent; }
 
+/* 30 px tall with the border: the island is sized to it */
 #waybar > box {
-  border-radius: 0px;
-  margin: 0px 0px 2px 0px;  /* keeps the bar 28 px tall, the island pill is sized to it */
-  background-color: transparent;   /* no bar: the icons float on the wallpaper (macOS Tahoe) */
-  min-height: 26px;
-  transition-property: background-color;
-  transition-duration: 0.4s;
+  min-height: 28px;
+  background-color: @background;
+  border: 1px solid @line;
+  border-radius: 5px;
 }
 
-.modules-left {
-  margin-left: 0px;
-}
+.modules-right { margin-right: 5px; }
 
-.modules-right {
-  margin-right: 4px;
-}
+button { box-shadow: none; background: transparent; border-radius: 0; }
 
-button {
-  box-shadow: none;
-  border: none;
-  border-radius: 8px;
-  transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
+#workspaces button { padding: 0 8px; }
+#workspaces button label { color: @muted; font-size: 14px; }
+#workspaces button.empty label { color: alpha(@muted, 0.5); }
+#workspaces button:hover { background-color: @hover; }
+#workspaces button.active { box-shadow: inset 0 -2px @accent; }
+#workspaces button.active label { color: @foreground; }
+#workspaces button.urgent { box-shadow: inset 0 -2px @alert; }
+/* the page that is not shown has windows */
+#workspaces .more { color: @muted; padding: 0 6px; }
+#workspaces .more.urgent { color: @alert; }
 
-button:hover {
-  background: transparent;
-}
+#custom-arch { font-size: 15px; padding: 0 11px 0 13px; }
+#memory, #pulseaudio, #network, #battery, #custom-notifications, #custom-recording { padding: 0 10px; }
+#tray { padding: 0 8px; }
 
-#workspaces {
-  margin: 0px;
-  padding: 0px;
-}
+#custom-arch:hover, #memory:hover, #pulseaudio:hover, #network:hover, #battery:hover,
+#custom-notifications:hover { background-color: @hover; }
 
-#workspaces button {
-  padding: 0px 7px;
-  margin: 3px 1px;
-  font-size: 14px;
-  opacity: 0.75;
-  color: @foreground;
-  border-radius: 8px;
-  transition: all 0.35s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-#workspaces button.empty {
-  opacity: 0.35;
-  color: alpha(@foreground, 0.5);
-}
-
-#workspaces button.active,
-#workspaces button.empty.active {
-  background-color: alpha(@foreground, 0.14);
-  color: @foreground;
-  opacity: 1;
-}
-
-#workspaces button:hover,
-#workspaces button.empty:hover {
-  background-color: alpha(@foreground, 0.08);
-  color: @foreground;
-  opacity: 1;
-}
-
-#memory,
-#tray,
-#cpu,
-#clock,
-#battery,
-#backlight,
-#custom-nightlight,
-#custom-drawer,
-#custom-notifications,
-#network,
-#bluetooth,
-#pulseaudio,
-#power-profiles-daemon,
-#custom-arch,
-#idle_inhibitor,
-#custom-updatespacman {
-  min-width: 14px;
-  padding: 0px 7px;
-  margin: 3px 1px;          /* room above/below for the hover pill */
-  border-radius: 7px;
-  opacity: 0.88;
-  color: @foreground;
-  transition: background-color 0.25s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-/* macOS menu bar: a soft rounded highlight under whatever the pointer is on */
-#battery:hover,
-#network:hover,
-#pulseaudio:hover,
-#custom-notifications:hover,
-#custom-drawer:hover,
-#backlight:hover,
-#bluetooth:hover,
-#custom-nightlight:hover,
-#power-profiles-daemon:hover,
-#idle_inhibitor:hover,
-#memory:hover,
-#cpu:hover,
-#custom-updatespacman:hover,
-#custom-arch:hover {
-  background-color: alpha(@foreground, 0.10);
-  opacity: 1;
-}
-
-#custom-arch {
-  opacity: 1;
-  color: @foreground;
-  font-size: 15px;
-  padding: 0px 9px 0px 8px;
-  margin: 3px 4px 3px 6px;
-}
-
-#clock,
-#custom-updatespacman {
-  opacity: 1;
-}
-
-
-#tray {
-  opacity: 1;
-  padding: 2px 0px 0px 0px;
-}
-
-#idle_inhibitor.deactivated {
-  opacity: 0.55;
-}
-
-#idle_inhibitor.activated {
-  opacity: 1;
-  color: @red;
-}
-
-#power-profiles-daemon.balanced,
-#power-profiles-daemon.power-saver {
-  padding: 0px 10px 0px 5px;
-  margin: 0px;
-}
-
-#power-profiles-daemon.performance {
-  padding-right: 0px;
-  margin: 0px;
-  color: @red;
-}
-
-#network {
-  margin-left: 6px;
-}
-
-
-
-tooltip {
-  padding: 6px 10px;
-  background: alpha(@background, 0.92);
-  font-size: 12px;
-  border: 1px solid alpha(@foreground, 0.10);
-  border-radius: 10px;
-}
-
-tooltip label {
-  color: @foreground;
-  text-shadow: none;
-  font-weight: normal;
-}
-
-#battery.warning {
-  color: #e59a3c;
-}
-
-@keyframes battery-critical {
-  to {
-    color: #f53c3c;
-  }
-}
-
-#battery.critical:not(.charging) {
-  color: @foreground;
-  animation-name: battery-critical;
-  animation-duration: 0.6s;
-  animation-timing-function: steps(12);
-  animation-iteration-count: infinite;
-  animation-direction: alternate;
-}
-
-/* Night light: accent color while the filter is on */
-#custom-nightlight.on {
-  color: @red;
-  opacity: 1;
-}
-
-/* Notification bell: dim when empty, accent with unread, struck when paused */
-#custom-notifications.empty { opacity: 0.55; }
 #custom-notifications.unread { color: @accent; }
-#custom-notifications.paused { opacity: 0.8; }
+#custom-notifications.empty, #custom-notifications.paused { color: @muted; }
+#battery.warning:not(.charging), #battery.critical:not(.charging), #custom-recording { color: @alert; }
 
-/* Screen recording indicator */
-#custom-recording {
-  color: #ff5f5f;
-  font-weight: bold;
-  padding: 0px 8px 0px 4px;
-}
-
-
-/* Drawer chevron for the hidden system icons */
-#custom-drawer {
-  opacity: 0.6;
-  transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
-#system:hover #custom-drawer { opacity: 1; }
-
-/* the bell is the last thing on the right: keep it off the screen edge */
-#custom-notifications { margin-right: 6px; }
+tooltip { background: @background; border: 1px solid @line; border-radius: 5px; }
+tooltip label { font-size: 12px; padding: 2px 4px; }

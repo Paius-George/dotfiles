@@ -76,11 +76,11 @@
 /* Floating rounded web viewport inside the frosted frame */
 #tabbrowser-tabbox,
 #tabbrowser-tabpanels browser {
-  border-radius: 12px !important;
+  border-radius: 5px !important;
 }
 
 #tabbrowser-tabpanels .browserSidebarContainer {
-  border-radius: 12px !important;
+  border-radius: 5px !important;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28) !important;
   border: 1px solid color-mix(in srgb, var(--m3-outline) 40%, transparent) !important;
   overflow: hidden !important;
@@ -88,7 +88,7 @@
 
 /* Material You pill tabs with left accent bar on active tab */
 .tabbrowser-tab .tab-background {
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   transition: background-color 140ms ease, box-shadow 140ms ease, border-color 140ms ease !important;
 }
 
@@ -113,7 +113,7 @@
 
 /* Rounded URL bar with Matugen accent focus ring */
 #urlbar-background {
-  border-radius: 12px !important;
+  border-radius: 5px !important;
   background-color: var(--m3-container) !important;
   border: 1px solid color-mix(in srgb, var(--m3-outline) 45%, transparent) !important;
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease !important;
@@ -128,18 +128,18 @@
 
 .urlbarView-row[selected] {
   background-color: color-mix(in srgb, var(--m3-primary) 22%, var(--m3-container-high)) !important;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
 }
 
 /* Rounded popovers, menus, and tooltips matching Quickshell Popup.qml */
 menupopup,
 panel {
-  --panel-border-radius: 14px !important;
+  --panel-border-radius: 5px !important;
 }
 
 menupopup::part(content),
 panel::part(content) {
-  border-radius: 14px !important;
+  border-radius: 5px !important;
   border: 1px solid color-mix(in srgb, var(--m3-outline) 60%, transparent) !important;
 }
 
@@ -148,7 +148,7 @@ tooltip {
   background-color: var(--m3-surface) !important;
   color: var(--m3-text) !important;
   border: 1px solid color-mix(in srgb, var(--m3-outline) 70%, transparent) !important;
-  border-radius: 10px !important;
+  border-radius: 5px !important;
   padding: 5px 9px !important;
 }
 

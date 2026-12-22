@@ -37,7 +37,7 @@ Popup {
     Rectangle {
         id: searchBox
         width: parent.width; height: 40
-        radius: 12
+        radius: 4
         color: pop.theme.container
         border.width: search.activeFocus ? 1 : 0
         border.color: pop.theme.primary
@@ -89,7 +89,11 @@ Popup {
         highlightMoveDuration: 100
         boundsBehavior: Flickable.StopAtBounds
 
-        highlight: Rectangle { radius: 12; color: pop.theme.containerHigh; border.width: 1; border.color: Qt.alpha(pop.theme.primary, 0.6) }
+        highlight: Rectangle {
+            radius: 4
+            color: pop.theme.containerHigh
+            Rectangle { width: 2; height: parent.height - 16; anchors.verticalCenter: parent.verticalCenter; color: pop.theme.primary }
+        }
 
         delegate: Item {
             id: cell

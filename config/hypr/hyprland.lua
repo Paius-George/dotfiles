@@ -34,7 +34,7 @@ end
 
 local blur_enabled, blur_size, blur_passes, blur_brightness, blur_vibrancy =
     true, 6, 3, 1.0, 0.25
-if bg_pct == 0 then
+if bg_pct == 0 or bg_pct >= 98 then   -- solid backgrounds: nothing to blur, so no GPU work
     blur_enabled, blur_size, blur_passes, blur_brightness, blur_vibrancy =
         false, 1, 1, 1.00, 0.00
 elseif bg_pct <= 20 then
@@ -75,8 +75,8 @@ hl.on("hyprland.start", function()
 end)
 
 ------------------------------------------------------------
--- Look (inspired by Serpantinum): no borders, rounded corners,
--- blur only on bar/menus/notifications (windows stay opaque)
+-- Look: matte and flat. 1 px borders, 5 px corners, no shadows and no blur
+-- (blur only comes back for transparent terminals, SUPER + G)
 ------------------------------------------------------------
 hl.config({
     general = {
@@ -84,36 +84,27 @@ hl.config({
         gaps_out    = 6,
         float_gaps  = 6,
         border_size = 1,
-        -- macOS-style hairline: a soft accent line on the focused window, a faint light edge on the rest
+        -- the accent marks the focused window, a grey line the others
         col = {
             active_border   = colors.focus or colors.primary,
             inactive_border = colors.hairline or "rgba(ffffff14)",
         },
         resize_on_border        = true,
         -- grab edges a bit outside the window for resizing; must stay below the
-        -- 7 px between the bar and the windows, or it steals the bar's clicks and hover
-        extend_border_grab_area = 6,
+        -- 6 px between the bar and the windows, or it steals the bar's clicks and hover
+        extend_border_grab_area = 5,
         layout = "dwindle",
     },
 
     decoration = {
-        rounding           = 12,
-        rounding_power     = 4.0, -- squircle corners (macOS / Material 3 feel)
+        rounding           = 5,
+        rounding_power     = 2.0,
         active_opacity     = 1.0,
         inactive_opacity   = 1.0,
         fullscreen_opacity = 1.0,
         dim_inactive       = false, -- keep transparent/glass windows crisp without a dark veil
         dim_strength       = 0.06,
-        shadow = {
-            enabled        = true,
-            -- macOS-style: a deep, soft, neutral shadow falling slightly downward;
-            -- the focused window floats a little higher than the rest
-            range          = 30,
-            render_power   = 3,
-            offset         = { 0, 7 },
-            color          = "rgba(00000066)",
-            color_inactive = "rgba(00000030)",
-        },
+        shadow = { enabled = false },
         blur = {
             enabled            = blur_enabled,
             size               = blur_size,
@@ -151,7 +142,7 @@ hl.config({
     },
 
     -- Window groups (tabs): SUPER+SHIFT+G groups/ungroups, SUPER+CTRL+Left/Right switches.
-    -- Tabs are rounded pills in the wallpaper colors.
+    -- The active tab has the wallpaper accent.
     group = {
         col = {
             border_active   = colors.primary,
@@ -166,8 +157,8 @@ hl.config({
             height               = 20,
             indicator_height     = 0,
             gradients            = true,
-            rounding             = 10,
-            gradient_rounding    = 10,
+            rounding             = 4,
+            gradient_rounding    = 4,
             gaps_in              = 4,
             gaps_out             = 4,
             keep_upper_gap       = false,
@@ -191,47 +182,33 @@ hl.config({
     xwayland = { enabled = false },
 })
 
--- Motion: short ease-out curves (Apple style), no overshoot. On this 60 Hz screen
--- small, quick movements look smoother than long ones: windows pop in from 92%,
--- workspaces slide a short way and cross-fade instead of travelling the whole screen.
--- speed = tenths of a second. (No infinite borderangle loop, so Hyprland VFR stays
--- active and idle CPU stays <0.5%.)
-hl.curve("out",    { type = "bezier", points = { {0.32, 0.72}, {0.0, 1.0} } })   -- iOS ease-out
-hl.curve("smooth", { type = "bezier", points = { {0.25, 0.1},  {0.25, 1.0} } })  -- CSS "ease": moves
-hl.curve("accel",  { type = "bezier", points = { {0.3, 0.0},   {0.8, 0.15} } })  -- exits
-hl.curve("linear", { type = "bezier", points = { {0.0, 0.0},   {1.0, 1.0} } })
-hl.animation({ leaf = "global",              enabled = true, speed = 3.5, bezier = "out" })
-hl.animation({ leaf = "windowsIn",           enabled = true, speed = 3,   bezier = "out",    style = "popin 92%" })
-hl.animation({ leaf = "windowsOut",          enabled = true, speed = 1.6, bezier = "accel",  style = "popin 94%" })
-hl.animation({ leaf = "windowsMove",         enabled = true, speed = 3,   bezier = "smooth" })
-hl.animation({ leaf = "border",              enabled = true, speed = 3,   bezier = "out" })
-hl.animation({ leaf = "layersIn",            enabled = true, speed = 2.5, bezier = "out",    style = "fade" })
-hl.animation({ leaf = "layersOut",           enabled = true, speed = 1.5, bezier = "accel",  style = "fade" })
-hl.animation({ leaf = "fadeLayersIn",        enabled = true, speed = 3.5, bezier = "smooth" })  -- popups fade in softly
-hl.animation({ leaf = "fadeLayersOut",       enabled = true, speed = 1.8, bezier = "smooth" })
-hl.animation({ leaf = "fadeIn",              enabled = true, speed = 2.5, bezier = "out" })
-hl.animation({ leaf = "fadeOut",             enabled = true, speed = 1.5, bezier = "accel" })
-hl.animation({ leaf = "fadeSwitch",          enabled = true, speed = 2.5, bezier = "out" })
-hl.animation({ leaf = "fadeDim",             enabled = true, speed = 3,   bezier = "out" })
-hl.animation({ leaf = "workspaces",          enabled = true, speed = 3,   bezier = "out",    style = "slidefade 15%" })
-hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 3,   bezier = "out",    style = "slidefadevert 12%" })
-hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 1.8, bezier = "accel",  style = "slidefadevert 12%" })
+-- Motion: quick and direct. Things travel a short way and stop, nothing fades slowly,
+-- zooms or bounces. speed = tenths of a second; at 60 Hz 1.7 is about 10 frames.
+-- (No infinite borderangle loop, so Hyprland VFR stays active and idle CPU stays <0.5%.)
+hl.curve("out",    { type = "bezier", points = { {0.16, 1.0}, {0.3, 1.0} } })   -- fast start, soft stop
+hl.curve("move",   { type = "bezier", points = { {0.3, 0.0},  {0.1, 1.0} } })   -- things already on screen
+hl.curve("linear", { type = "bezier", points = { {0.0, 0.0},  {1.0, 1.0} } })
+hl.animation({ leaf = "global",              enabled = true, speed = 1.7, bezier = "out" })
+hl.animation({ leaf = "windowsIn",           enabled = true, speed = 1.8, bezier = "out",    style = "popin 96%" })
+hl.animation({ leaf = "windowsOut",          enabled = true, speed = 1.0, bezier = "linear", style = "popin 98%" })
+hl.animation({ leaf = "windowsMove",         enabled = true, speed = 2.0, bezier = "move" })
+hl.animation({ leaf = "border",              enabled = true, speed = 1.2, bezier = "linear" })
+hl.animation({ leaf = "layersIn",            enabled = true, speed = 1.7, bezier = "out",    style = "fade" })
+hl.animation({ leaf = "layersOut",           enabled = true, speed = 1.0, bezier = "linear", style = "fade" })
+hl.animation({ leaf = "fadeLayersIn",        enabled = true, speed = 1.0, bezier = "linear" })
+hl.animation({ leaf = "fadeLayersOut",       enabled = true, speed = 1.0, bezier = "linear" })
+hl.animation({ leaf = "fadeIn",              enabled = true, speed = 1.0, bezier = "linear" })
+hl.animation({ leaf = "fadeOut",             enabled = true, speed = 1.0, bezier = "linear" })
+hl.animation({ leaf = "fadeSwitch",          enabled = true, speed = 1.0, bezier = "linear" })
+hl.animation({ leaf = "fadeDim",             enabled = true, speed = 1.7, bezier = "linear" })
+hl.animation({ leaf = "workspaces",          enabled = true, speed = 2.2, bezier = "out",    style = "slide" })
+hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 2.0, bezier = "out",    style = "slidevert" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 1.4, bezier = "out",    style = "slidevert" })
 
--- Blur on Waybar; ignore_alpha skips the transparent parts
-hl.layer_rule({ name = "blur-waybar", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
 -- Waybar slides down from the top edge (at login and when focus mode gives it back)
 hl.layer_rule({ name = "waybar-anim", match = { namespace = "^waybar$" }, animation = "slide top" })
-
--- Quickshell overlays: the wallpicker, desk clock and island animate themselves (no Hyprland animation)
-hl.layer_rule({ name = "wallpicker", match = { namespace = "^wallpicker$" }, no_anim = true })
-hl.layer_rule({ name = "deskclock",  match = { namespace = "^deskclock$" },  no_anim = true })
-hl.layer_rule({ name = "island",     match = { namespace = "^island$" },     no_anim = true, blur = true, ignore_alpha = 0.2 })  -- glass pill
-hl.layer_rule({ name = "notif-cards", match = { namespace = "^notif-cards$" }, no_anim = true, blur = true, ignore_alpha = 0.2 }) -- cards slide themselves
-hl.layer_rule({ name = "osd",        match = { namespace = "^osd" },         no_anim = true }) -- osd + osd-trigger
--- popups & musicpop: Hyprland fades the whole layer (so the glass blur fades in with
--- the card instead of popping on); the card's own settle motion is done in QML
-hl.layer_rule({ name = "musicpop",   match = { namespace = "^musicpop$" },   animation = "fade", blur = true, ignore_alpha = 0.2 })
-hl.layer_rule({ name = "popups",     match = { namespace = "^(clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad|overview|notifications)$" }, animation = "fade", blur = true, ignore_alpha = 0.2 })
+-- Quickshell surfaces animate themselves: no Hyprland animation on top
+hl.layer_rule({ name = "quickshell", match = { namespace = "^(wallpicker|deskclock|island|notif-cards|osd.*|musicpop|clipboard|power|calendar|capture|emoji|keybinds|launcher|control|windows|notepad|overview|notifications)$" }, no_anim = true })
 
 ------------------------------------------------------------
 -- Input

@@ -17,9 +17,10 @@ import Quickshell.Services.Mpris
 
 Scope {
     id: root
-    // closing: tell the island to destroy this popup (Hyprland fades the layer out)
+    // closing: the drawer slides back, then the island destroys this popup
     signal finished()
-    function close() { finished(); }
+    function close() { card.shown = false; quitTimer.start(); }
+    Timer { id: quitTimer; interval: 130; onTriggered: root.finished() }
 
     // matugen rewrites Theme.qml on every wallpaper change and Quickshell hot-reloads
     // the config to pick up the new colors; hide its "config reloaded" popup.
@@ -204,43 +205,21 @@ Scope {
         Rectangle {
             id: card
             width: 440
-            height: column.implicitHeight + 40
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.rightMargin: 8
-            anchors.topMargin: 36
-            radius: 18
+            x: win.width - width - 6
+            y: 35                          // on the bar's bottom line, like the popups
+            height: Math.max(1, Math.round(fullHeight * reveal))
+            readonly property real fullHeight: column.implicitHeight + 40
+            property real reveal: shown ? 1 : 0
+            property bool shown: false
+            FrameAnimation { running: !card.shown && !quitTimer.running; onTriggered: card.shown = true }   // see popups/Popup.qml
+            Behavior on reveal {
+                NumberAnimation { duration: card.shown ? 170 : 110; easing.type: card.shown ? Easing.OutQuart : Easing.InQuad }
+            }
             color: "transparent"
             clip: true
-
-            // liquid glass (Glass.qml, the same as the popups'); blurred by Hyprland
-            Glass { anchors.fill: parent; radius: card.radius }
-
-            // Same motion as the popups: Hyprland fades the layer in and out (blur included),
-            // the card settles from just above on a gentle ease-out
-            property bool shown: false
-            Component.onCompleted: shown = true
-            scale: shown ? 1 : 0.97
-            transformOrigin: Item.TopRight
-            transform: Translate {
-                y: card.shown ? 0 : -10
-                Behavior on y { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.33, 1, 0.68, 1, 1, 1] } }
-            }
-            Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.33, 1, 0.68, 1, 1, 1] } }
+            Glass { anchors.fill: parent; color: theme.surface; line: theme.outline; topLeftRadius: 0; topRightRadius: 0 }
 
             MouseArea { anchors.fill: parent }   // swallow clicks so they don't close the popup
-
-            // soft tint from the cover, like Serpantinum's blurred backdrop
-            Image {
-                anchors.fill: parent
-                source: root.player?.trackArtUrl ?? ""
-                fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(64, 64)
-                asynchronous: true
-                opacity: status === Image.Ready ? 0.18 : 0
-                layer.enabled: true
-                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 48 }
-            }
 
             Column {
                 id: column
@@ -268,15 +247,6 @@ Scope {
                     Item {
                         id: vinyl
                         width: 150; height: 150
-
-                        RectangularShadow {
-                            anchors.fill: disc
-                            radius: width / 2
-                            blur: 24
-                            spread: 2
-                            color: Qt.alpha(theme.primary, root.playing ? 0.45 : 0.15)
-                            Behavior on color { ColorAnimation { duration: 400 } }
-                        }
 
                         Item {
                             id: disc
@@ -352,7 +322,7 @@ Scope {
                         Rectangle {   // "Via <player>" chip
                             height: 22
                             width: via.implicitWidth + 16
-                            radius: 6
+                            radius: 4
                             color: theme.container
                             Text {
                                 id: via
@@ -375,14 +345,14 @@ Scope {
 
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width; height: 5; radius: 3
+                                width: parent.width; height: 2
                                 color: theme.containerHigh
-                                Rectangle { width: parent.width * seek.frac; height: parent.height; radius: 3; color: theme.primary }
+                                Rectangle { width: parent.width * seek.frac; height: parent.height; color: theme.primary }
                             }
                             Rectangle {
                                 x: seek.frac * (seek.width - width)
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 14; height: 14; radius: 7
+                                width: 2; height: 16
                                 color: theme.primary
                                 scale: seekArea.pressed ? 1.25 : 1
                                 Behavior on scale { NumberAnimation { duration: 150 } }
@@ -432,7 +402,6 @@ Scope {
                                 Rectangle {
                                     anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
                                     height: Math.max(4, parent.height * ((root.cavaBars[index] ?? 0) / 100))
-                                    radius: width / 2
                                     color: Qt.alpha(theme.primary, 0.35 + 0.65 * ((root.cavaBars[index] ?? 0) / 100))
                                     Behavior on height { NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
                                 }
@@ -451,7 +420,7 @@ Scope {
 
                     Rectangle {
                         id: lyricsChip
-                        height: 26; width: lyricsLabel.implicitWidth + 24; radius: 8
+                        height: 26; width: lyricsLabel.implicitWidth + 24; radius: 4
                         color: theme.primary
                         Text { id: lyricsLabel; anchors.centerIn: parent; text: "Lyrics"; color: theme.primaryText; font.family: "Inter"; font.pixelSize: 12; font.bold: true }
                     }
@@ -514,7 +483,7 @@ Scope {
         property bool big: false
         signal clicked()
         width: big ? 44 : 36; height: width
-        radius: big ? 14 : 10
+        radius: 4
         color: big ? theme.primary : theme.container
         opacity: enabled ? 1 : 0.4
         scale: ma.pressed ? 0.9 : (ma.containsMouse ? 1.06 : 1)

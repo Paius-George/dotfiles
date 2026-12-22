@@ -1,5 +1,5 @@
 // Notification cards, top right under the bar (Notifs.qml decides what is on screen).
-// Liquid glass like the popups; a card slides in from the screen edge, the others move
+// Matte like the popups; a card slides in from the screen edge, the others move
 // down to make room, and it slides back out after its timeout (paused while hovered).
 //   click: run its default action and close   right-click: close all
 //   x (on hover): close                       buttons: the app's actions
@@ -16,9 +16,9 @@ PanelWindow {
 
     readonly property real cardW: 360
     readonly property real pad: 24                   // room for the shadow
-    readonly property color ink: "#f5f5f7"
-    readonly property color inkDim: Qt.rgba(0.92, 0.92, 0.96, 0.62)
-    readonly property var easeOut: [0.32, 0.72, 0, 1, 1, 1]
+    readonly property color ink: theme.text
+    readonly property color inkDim: theme.subtext
+    readonly property var easeOut: [0.16, 1, 0.3, 1, 1, 1]
     readonly property var easeIn: [0.3, 0, 0.8, 0.15, 1, 1]
     readonly property Theme theme: Theme {}
 
@@ -27,7 +27,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins { top: 36 - pad + 4; right: 8 - pad + 4 }
+    margins { top: 42 - pad + 4; right: 6 - pad }
     implicitWidth: cardW + 2 * pad
     implicitHeight: (screen?.height ?? 1200) * 0.8
     color: "transparent"
@@ -59,11 +59,11 @@ PanelWindow {
                 property bool leaving: false
                 width: win.cardW
                 height: entered && !leaving ? card.height + 10 : 0
-                Behavior on height { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: win.easeOut } }
+                Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.BezierSpline; easing.bezierCurve: win.easeOut } }
                 Component.onCompleted: entered = true
 
                 function leave() { if (!leaving) { leaving = true; gone.start(); } }
-                Timer { id: gone; interval: 280; onTriggered: Notifs.hide(slot.n) }
+                Timer { id: gone; interval: 180; onTriggered: Notifs.hide(slot.n) }
                 Timer {
                     id: life
                     interval: Notifs.timeoutMs(slot.n)
@@ -83,24 +83,17 @@ PanelWindow {
                     x: slot.entered && !slot.leaving ? 0 : win.cardW + win.pad + 8
                     Behavior on x {
                         NumberAnimation {
-                            duration: slot.leaving ? 260 : 520
+                            duration: slot.leaving ? 120 : 200
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: slot.leaving ? win.easeIn : win.easeOut
                         }
                     }
 
-                    RectangularShadow {
-                        anchors.fill: parent
-                        radius: 18
-                        blur: 30
-                        offset: Qt.vector2d(0, 8)
-                        color: Qt.rgba(0, 0, 0, 0.26)
-                    }
-                    Glass { anchors.fill: parent; radius: 18; veil: 0.3 }
+                    Glass { anchors.fill: parent; color: win.theme.surface; line: win.theme.outline }
                     Rectangle {                           // critical: a red rim
                         anchors.fill: parent
                         visible: slot.critical
-                        radius: 18
+                        radius: 5
                         color: "transparent"
                         border { width: 1; color: Qt.alpha(win.theme.error, 0.8) }
                     }
@@ -141,15 +134,15 @@ PanelWindow {
                         Rectangle {
                             id: roundMask
                             anchors.fill: parent
-                            radius: 10
+                            radius: 4
                             visible: false
                             layer.enabled: true
                         }
                         Rectangle {
                             anchors.fill: parent
                             visible: pic.status !== Image.Ready
-                            radius: 19
-                            color: Qt.rgba(1, 1, 1, 0.12)
+                            radius: 4
+                            color: win.theme.containerHigh
                             Text {
                                 anchors.centerIn: parent
                                 text: slot.critical ? "error" : "notifications"
@@ -197,7 +190,7 @@ PanelWindow {
                             maximumLineCount: 4
                             elide: Text.ElideRight
                             textFormat: Text.StyledText
-                            color: Qt.rgba(0.96, 0.96, 0.97, 0.82)
+                            color: Qt.alpha(win.theme.text, 0.8)
                             font { family: "Inter"; pixelSize: 12 }
                         }
                         // progress hint (e.g. a download)
@@ -222,8 +215,8 @@ PanelWindow {
                                 Rectangle {
                                     id: btn
                                     required property var modelData
-                                    width: Math.min(140, label.implicitWidth + 24); height: 26; radius: 9
-                                    color: bm.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.12)
+                                    width: Math.min(140, label.implicitWidth + 24); height: 26; radius: 4
+                                    color: bm.containsMouse ? win.theme.outline : win.theme.containerHigh
                                     Behavior on color { ColorAnimation { duration: 120 } }
                                     Text {
                                         id: label
@@ -249,12 +242,12 @@ PanelWindow {
                     // close button in the top-left corner, on hover (as on macOS)
                     Rectangle {
                         x: -6; y: -6
-                        width: 22; height: 22; radius: 11
+                        width: 22; height: 22; radius: 4
                         opacity: hover.hovered || xm.containsMouse ? 1 : 0
                         visible: opacity > 0
                         Behavior on opacity { NumberAnimation { duration: 150 } }
-                        color: xm.containsMouse ? Qt.rgba(0.32, 0.32, 0.34, 1) : Qt.rgba(0.2, 0.2, 0.22, 0.92)
-                        border { width: 1; color: Qt.rgba(1, 1, 1, 0.18) }
+                        color: xm.containsMouse ? win.theme.outline : win.theme.containerHigh
+                        border { width: 1; color: win.theme.outline }
                         Text {
                             anchors.centerIn: parent
                             text: "close"

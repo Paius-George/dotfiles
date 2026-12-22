@@ -106,14 +106,15 @@ apply_kitty_opacity() {
 
   for sock in "$DIR"/kitty-*; do
     if [[ -S $sock ]]; then
-      kitty @ --to "unix:$sock" set-background-opacity --all "$alpha" >/dev/null 2>&1 || true
+      kitten @ --to "unix:$sock" set-background-opacity --all "$alpha" >/dev/null 2>&1 &
     fi
   done
+  wait
 }
 
 apply_hypr_blur() {
   local pct="$1" en sz passes br vib
-  if (( pct == 0 )); then
+  if (( pct == 0 || pct >= 98 )); then   # solid: nothing to blur
     en=false; sz=1; passes=1; br=1.00; vib=0.00
   elif (( pct <= 20 )); then
     en=true;  sz=3; passes=2; br=1.02; vib=0.25

@@ -1,0 +1,21 @@
+# Desktop helpers (install.sh builds them): one binary per file in src/bin -> ~/.local/bin,
+# and the Waybar workspaces module in src/lib.rs -> ~/.local/lib/waybar.
+[package]
+name = "tools"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "waybar_workspaces"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+fontdue = "0.9.5"

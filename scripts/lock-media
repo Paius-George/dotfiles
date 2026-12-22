@@ -10,7 +10,7 @@ set -uo pipefail
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/hyprlock"
 blank="$cache/blank.png"
 mkdir -p "$cache"
-[[ -s $blank ]] || printf '\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\0\x01\0\0\x05\0\x01\r\n-\xb4\0\0\0\0IEND\xaeB`\x82' > "$blank"
+[[ -s $blank ]] || printf '\211\120\116\107\015\012\032\012\000\000\000\015\111\110\104\122\000\000\000\001\000\000\000\001\010\006\000\000\000\037\025\304\211\000\000\000\013\111\104\101\124\170\332\143\140\000\002\000\000\005\000\001\351\372\334\330\000\000\000\000\111\105\116\104\256\102\140\202' > "$blank"   # 1x1 transparent PNG
 
 status=$(playerctl status 2>/dev/null) || status=""
 playing() { [[ $status == Playing || $status == Paused ]]; }

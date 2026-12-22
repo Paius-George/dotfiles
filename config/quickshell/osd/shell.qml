@@ -36,8 +36,8 @@ ShellRoot {
     readonly property int paddingLarge: 16         // Tokens.padding.large
     readonly property int spacingMedium: 12        // Tokens.spacing.medium
     readonly property int borderThickness: 10      // Config.border.thickness (their frame; here empty space to the edge)
-    readonly property int panelRadius: 28          // Tokens.rounding.extraLarge (PanelBg radius)
-    readonly property int edgeRadius: 25           // Config.border.rounding (fillet into the edge)
+    readonly property int panelRadius: 5           // like the popups
+    readonly property int edgeRadius: 5            // Config.border.rounding (fillet into the edge)
     readonly property int hideDelay: 2000          // Config.osd.hideDelay
     readonly property real audioIncrement: 0.1
     readonly property real brightnessIncrement: 0.1

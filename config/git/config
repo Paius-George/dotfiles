@@ -29,3 +29,25 @@
 	br = branch
 	lg = log --oneline --graph --decorate -20
 	amend = commit --amend --no-edit
+
+# git diff / show / log -p through delta (.bashrc turns it on when installed). Terminal colors only.
+[interactive]
+	diffFilter = "if command -v delta >/dev/null; then delta --color-only; else cat; fi"
+[delta]
+	dark = true   # do not ask the terminal for its background: that swallows keys in `git add -p`
+	syntax-theme = ansi
+	navigate = true
+	line-numbers = true
+	file-style = bold blue
+	file-decoration-style = brightblack ul
+	hunk-header-style = brightblack
+	hunk-header-decoration-style = none
+	minus-style = red
+	minus-emph-style = bold red ul
+	plus-style = green
+	plus-emph-style = bold green ul
+	line-numbers-minus-style = red
+	line-numbers-plus-style = green
+	line-numbers-zero-style = brightblack
+	line-numbers-left-format = "{nm:>4} "
+	line-numbers-right-format = "{np:>4}  "

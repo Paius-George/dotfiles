@@ -15,7 +15,7 @@ Slider {
 
     background: Rectangle {
         color: theme.m3surfaceContainer
-        radius: width / 2                                   // Tokens.rounding.full
+        radius: 4
         Behavior on color { ColorAnimation { duration: 400 } }
 
         Rectangle {
@@ -47,7 +47,7 @@ Slider {
             id: rect
             anchors.fill: parent
             color: theme.m3inverseSurface
-            radius: width / 2
+            radius: 4
 
             MouseArea {
                 id: handleInteraction

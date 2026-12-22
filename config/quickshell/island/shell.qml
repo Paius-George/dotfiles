@@ -19,6 +19,8 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
+import Quickshell.Networking
+import Quickshell.Bluetooth
 import Quickshell.Widgets
 // so Quickshell scans popups/, musicpop/ and wallpicker/ and their files see each other (Popup,
 // Theme, Glass); qualified, because this folder has its own Theme and Glass
@@ -40,6 +42,9 @@ ShellRoot {
 
     // ---- clock ----
     property date now: new Date()
+    // the floating bar (config/waybar): 6 px from the top, 30 px tall
+    readonly property int barTop: 6
+    readonly property int barHeight: 30
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
 
     // ---- what the island shows: "idle" | "level" | "track" | "notif" | "toast" | "shot" ----
@@ -64,9 +69,8 @@ ShellRoot {
     // ---- small toast: icon + text (battery saver on/off) ----
     property string toastIcon: ""
     property string toastText: ""
-    // text on the glass pill: Apple's label colors, the same in light and dark themes
-    readonly property color ink: "#f5f5f7"
-    readonly property color inkDim: Qt.rgba(0.92, 0.92, 0.96, 0.6)
+    readonly property color ink: theme.text
+    readonly property color inkDim: theme.subtext
     property color toastColor: root.ink
     function toast(icon, text, color, ms) {
         toastIcon = icon; toastText = text; toastColor = color ?? root.ink;
@@ -197,6 +201,10 @@ ShellRoot {
         }
     }
 
+    // The control center reads these services; touching them here connects them once, at
+    // start-up, so it opens with real values (a first connection takes ~100 ms)
+    readonly property var services: [Networking.wifiEnabled, Bluetooth.defaultAdapter, PowerProfiles.profile]
+
     // ---- popups (popups/NAME.qml, musicpop/, wallpicker/), toggled by ~/.local/bin/popup,
     // musicpop and wallpaper over IPC, or by a click on the pill ----
     // Each one is created when it is opened and destroyed after its close animation:
@@ -300,46 +308,33 @@ ShellRoot {
             WlrLayershell.namespace: "island"
             mask: Region { item: pill }   // only the pill takes clicks
 
-            RectangularShadow {
-                anchors.fill: pill
-                opacity: pill.opacity
-                radius: pill.radius
-                blur: 24
-                offset: Qt.vector2d(0, 6)
-                color: Qt.rgba(0, 0, 0, root.mode === "idle" ? 0 : 0.3)
-                Behavior on color { ColorAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            }
-
             Rectangle {
                 id: pill
                 // size per state
-                readonly property size target: root.mode === "level" ? Qt.size(300, 26)
+                readonly property size target: root.mode === "level" ? Qt.size(300, root.barHeight)
                     : root.mode === "track" ? Qt.size(380, 76)
                     : root.mode === "notif" ? Qt.size(400, 58)
-                    : root.mode === "toast" ? Qt.size(toastRow.implicitWidth + 32, 30)
+                    : root.mode === "toast" ? Qt.size(toastRow.implicitWidth + 32, root.barHeight)
                     : root.mode === "shot" ? Qt.size(root.shotThumb.width + 16, root.shotThumb.height + 36)
-                    : Qt.size(idleRow.implicitWidth + 28, 26)
+                    : Qt.size(idleRow.implicitWidth + 28, root.barHeight)
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 2
+                y: root.barTop
                 opacity: win.hideIdle ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 width: target.width
                 height: target.height
-                radius: Math.min(height / 2, 22)
-                // liquid glass like the popups (Glass.qml; Hyprland blurs behind the "island"
-                // layer); when idle only the clock is left, on the bar
+                radius: 5
+                // matte like the popups (Glass.qml); when idle only the clock is left, on the bar
                 color: "transparent"
                 clip: true
                 Glass {
                     anchors.fill: parent
                     radius: pill.radius
-                    veil: 0.34          // a bit darker than the popups: small text over any wallpaper
                     opacity: root.mode === "idle" ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 90 } }
                 }
-                // spring: keeps its velocity when the target changes mid-morph (no jumps)
-                Behavior on width { SpringAnimation { spring: 5.5; damping: 0.55; epsilon: 0.3 } }
-                Behavior on height { SpringAnimation { spring: 5.5; damping: 0.6; epsilon: 0.3 } }
+                Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.OutQuart } }
+                Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutQuart } }
 
                 // hover (also over the buttons inside): show the player while music plays
                 HoverHandler {
@@ -385,7 +380,7 @@ ShellRoot {
                         + (indicators.implicitWidth > 0 ? 2 * (indicators.implicitWidth + 8) : 0)
                     opacity: root.mode === "idle" ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                     Row {
                         id: indicators
@@ -440,18 +435,15 @@ ShellRoot {
                         id: clockRow
                         anchors.centerIn: parent
                         spacing: 8
-                        // macOS menu bar order: dimmed date, then the time
+                        // dimmed date, then the time
                         Text {
                             text: Qt.formatDate(root.now, "ddd d MMM")
-                            color: Qt.alpha(theme.text, 0.6)
-                            // a soft shadow, like the bar's text, readable on any wallpaper
-                            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                            color: theme.subtext
                             font { family: "Inter"; pixelSize: 13; weight: Font.Medium }
                         }
                         Text {
                             text: Qt.formatTime(root.now, "HH:mm")
                             color: theme.text
-                            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35)
                             font { family: "Inter"; pixelSize: 14; weight: Font.DemiBold; features: { "tnum": 1 } }
                         }
                     }
@@ -463,7 +455,7 @@ ShellRoot {
                     spacing: 12
                     opacity: root.mode === "level" ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.levelKind === "brightness" ? "light_mode"
@@ -473,10 +465,10 @@ ShellRoot {
                     }
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 190; height: 6; radius: 3
+                        width: 190; height: 2; radius: 0
                         color: Qt.rgba(1, 1, 1, 0.14)
                         Rectangle {
-                            height: parent.height; radius: 3
+                            height: parent.height
                             width: parent.width * Math.min(1, root.level)
                             color: root.muted && root.levelKind === "volume" ? root.inkDim : theme.primary
                             Behavior on width { SmoothedAnimation { velocity: 1200 } }
@@ -496,10 +488,10 @@ ShellRoot {
                     anchors { fill: parent; margins: 10 }
                     opacity: root.mode === "track" ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     Rectangle {
                         id: coverBox
-                        width: 56; height: 56; radius: 12
+                        width: 56; height: 56; radius: 3
                         anchors.verticalCenter: parent.verticalCenter
                         color: Qt.rgba(1, 1, 1, 0.14)
                         clip: true
@@ -542,7 +534,7 @@ ShellRoot {
                             delegate: Rectangle {
                                 id: cbtn
                                 required property var modelData
-                                width: 30; height: 30; radius: 15
+                                width: 30; height: 30; radius: 4
                                 color: cm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -574,7 +566,7 @@ ShellRoot {
                     spacing: 8
                     opacity: root.mode === "toast" ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.toastIcon
@@ -594,7 +586,7 @@ ShellRoot {
                     anchors.fill: parent
                     opacity: root.mode === "shot" ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     ClippingRectangle {
                         id: shotBox
                         x: 8; y: 8
@@ -647,7 +639,7 @@ ShellRoot {
                     spacing: 12
                     opacity: root.mode === "notif" ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                     Item {
                         width: 34; height: 34
                         anchors.verticalCenter: parent.verticalCenter

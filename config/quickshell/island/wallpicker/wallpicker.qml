@@ -270,7 +270,7 @@ Scope {
                             anchors { right: parent.right; bottom: parent.bottom; margins: win.s(10) }
                             width: liveRow.implicitWidth + win.s(14)
                             height: win.s(24)
-                            radius: win.s(6)
+                            radius: win.s(4)
                             color: Qt.alpha(theme.base, 0.85)
                             transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -win.skew, 0, 0,  0, 1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1) }
                             Row {
@@ -317,7 +317,7 @@ Scope {
             z: 200
             height: win.s(48)
             width: row.width + win.s(20)
-            radius: win.s(8)
+            radius: win.s(4)
             color: theme.base
 
             Row {
@@ -329,7 +329,7 @@ Scope {
                 Rectangle {
                     height: win.s(34)
                     width: label.implicitWidth + win.s(24)
-                    radius: win.s(8)
+                    radius: win.s(4)
                     color: theme.surface0
                     Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                     Text {
@@ -352,7 +352,7 @@ Scope {
                         readonly property bool active: root.currentFilter === modelData.name
                         width: win.s(34)
                         height: win.s(34)
-                        radius: isColor ? win.s(8) : win.s(10)
+                        radius: isColor ? win.s(4) : win.s(4)
                         color: isColor ? modelData.hex : (active ? theme.surface2 : theme.surface0)
                         border.width: isColor && active ? win.s(2) : 0
                         border.color: theme.text
@@ -382,7 +382,7 @@ Scope {
                 Rectangle {
                     height: win.s(34)
                     width: root.searchOpen ? win.s(200) : win.s(34)
-                    radius: win.s(10)
+                    radius: win.s(4)
                     clip: true
                     color: root.searchOpen ? theme.surface2 : theme.surface0
                     Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }

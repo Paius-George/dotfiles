@@ -55,7 +55,7 @@ Popup {
             anchors.verticalCenter: parent.verticalCenter
             text: "Windows"
             color: pop.theme.text
-            font { family: "Inter"; pixelSize: 16; bold: true }
+            font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
         }
         Text {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -70,7 +70,7 @@ Popup {
         id: searchBox
         y: header.height + 12
         width: parent.width; height: 40
-        radius: 12
+        radius: 4
         color: pop.theme.container
         border.width: search.activeFocus ? 1 : 0
         border.color: pop.theme.primary
@@ -132,7 +132,11 @@ Popup {
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationWraps: true
 
-        highlight: Rectangle { radius: 12; color: pop.theme.containerHigh }
+        highlight: Rectangle {
+            radius: 4
+            color: pop.theme.containerHigh
+            Rectangle { width: 2; height: parent.height - 16; anchors.verticalCenter: parent.verticalCenter; color: pop.theme.primary }
+        }
 
         delegate: Item {
             id: row
@@ -188,7 +192,7 @@ Popup {
             Rectangle {
                 id: wsPill
                 anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                width: 28; height: 24; radius: 7
+                width: 28; height: 24; radius: 4
                 color: row.modelData.active ? pop.theme.primary : pop.theme.container
                 Text {
                     anchors.centerIn: parent

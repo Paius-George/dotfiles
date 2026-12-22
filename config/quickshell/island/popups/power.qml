@@ -58,7 +58,7 @@ Popup {
         width: parent.width
         text: "Goodbye?"
         color: pop.theme.text
-        font { family: "Inter"; pixelSize: 16; bold: true }
+        font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
     }
     Text {
         anchors { right: parent.right; baseline: title.baseline }
@@ -83,16 +83,16 @@ Popup {
                 readonly property bool danger: index === 4
 
                 width: 92; height: 104
-                radius: 16
+                radius: 4
                 color: armed ? pop.theme.error
-                     : sel ? (danger ? Qt.alpha(pop.theme.error, 0.25) : pop.theme.primary)
+                     : sel ? pop.theme.containerHigh
                      : pop.theme.container
-                scale: ma.pressed ? 0.94 : (sel ? 1.04 : 1)
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                scale: ma.pressed ? 0.97 : 1
+                Behavior on color { ColorAnimation { duration: 90 } }
+                Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
 
                 readonly property color fg: armed ? pop.theme.errorText
-                                          : sel ? (danger ? pop.theme.error : pop.theme.primaryText)
+                                          : sel ? (danger ? pop.theme.error : pop.theme.primary)
                                           : pop.theme.text
 
                 Text {

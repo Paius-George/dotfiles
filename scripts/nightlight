@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# nightlight [toggle|on|off|auto|status] - blue light filter via hyprsunset.
+# nightlight [toggle|on|off|auto] - blue light filter via hyprsunset.
 # On = hyprsunset runs and holds the color temperature; off = it is killed,
 # so nothing stays in RAM and Hyprland restores normal colors. Both fade (hyprsunset IPC).
 #   auto   -> on from sunset to sunrise (Bucharest), run every 5 min by
 #             nightlight-auto.timer. It acts only when the sun crosses the horizon,
 #             so a manual toggle in between sticks until the next sunrise/sunset.
-#   status -> JSON for the Waybar module.
 set -euo pipefail
 
 TEMP=4000          # Kelvin; lower = warmer (6500 = neutral)
@@ -13,7 +12,6 @@ LAT=44.4268 LON=26.1025
 auto_state="${XDG_RUNTIME_DIR:-/tmp}/nightlight.auto"
 
 running() { pgrep -x hyprsunset >/dev/null; }
-refresh_bar() { pkill -RTMIN+8 -x waybar 2>/dev/null || true; }
 ramp() {   # ramp FROM TO SECONDS
   local from=$1 to=$2 n=$(( $3 * 20 )) i
   for (( i = 1; i <= n; i++ )); do
@@ -65,13 +63,5 @@ case "${1:-toggle}" in
     [[ $(cat "$auto_state" 2>/dev/null) == "$want" ]] && exit 0   # no sunrise/sunset since last time
     echo "$want" > "$auto_state"
     if [[ $want == on ]]; then on 40; else off 40; fi ;;
-  status)
-    if running; then
-      echo '{"text":"<span font_family=\"Material Symbols Rounded\" size=\"large\" rise=\"-2pt\">bedtime</span>","class":"on","tooltip":"Night light: on ('"$TEMP"'K, automatic from sunset to sunrise)"}'
-    else
-      echo '{"text":"<span font_family=\"Material Symbols Rounded\" size=\"large\" rise=\"-2pt\">light_mode</span>","class":"off","tooltip":"Night light: off (automatic from sunset to sunrise)"}'
-    fi
-    exit 0 ;;
-  *) echo "usage: nightlight [toggle|on|off|auto|status]" >&2; exit 1 ;;
+  *) echo "usage: nightlight [toggle|on|off|auto]" >&2; exit 1 ;;
 esac
-refresh_bar

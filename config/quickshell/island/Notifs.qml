@@ -6,7 +6,7 @@ pragma Singleton
 //   center   -> popups/notifications.qml reads `history` and calls the functions below
 //   Waybar   -> reads $XDG_RUNTIME_DIR/notifs.state ("count dnd waiting auto"), gets signal 10
 //   scripts  -> qs -p ~/.config/quickshell/island ipc call notifs toggleDnd|setDnd|isDnd|
-//               closeAll|popLast|clear  (Waybar bell, control-state, focus, SUPER+N)
+//               closeAll|popLast|clear  (Waybar counter, control center, focus, SUPER+N)
 
 import QtQuick
 import Quickshell

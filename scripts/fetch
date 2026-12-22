@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # fetch - fastfetch sized to the terminal width, so nothing wraps:
-#   >= 64 columns (also two terminals side by side): Bobby left of the info
-#   42-63: text only | narrower: nothing.  (FETCH_COLS overrides, for testing)
+#   >= 65 columns (also two terminals side by side): plain fastfetch, with the logo made by fetch-gif
+#   >= 54 columns: the still ASCII knight | 42-53: text only | narrower: nothing.
+# The text shows up as cipher and resolves in about a third of a second (tools/src/bin/decrypt.rs).
+# (FETCH_COLS overrides, for testing)
 cols=${FETCH_COLS:-$(tput cols 2>/dev/null || echo 80)}
 (( cols >= 42 )) && echo   # one blank line on top
-if   (( cols >= 64 )); then exec fastfetch
-elif (( cols >= 42 )); then exec fastfetch --logo none
+show() {
+  if command -v decrypt >/dev/null; then fastfetch --pipe false "$@" | decrypt; else fastfetch "$@"; fi
+}
+if   (( cols >= 65 )); then show
+elif (( cols >= 54 )); then show --logo-type file --logo ~/.config/fastfetch/logo.txt --logo-width 0 --logo-height 0
+elif (( cols >= 42 )); then show --logo none
 fi

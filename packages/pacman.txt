@@ -1,8 +1,10 @@
 7zip
+adobe-source-han-sans-jp-fonts
 adw-gtk-theme
 awww
 base
 base-devel
+bat
 bluetui
 bluez
 bluez-utils
@@ -19,12 +21,14 @@ docker-buildx
 docker-compose
 edk2-ovmf
 efibootmgr
+eza
 fastfetch
 fd
 ffmpegthumbnailer
 foliate
 fzf
 git
+git-delta
 github-cli
 grim
 grub
@@ -39,6 +43,7 @@ hyprsunset
 intel-media-driver
 intel-ucode
 inter-font
+jq
 kitty
 libnotify
 libvirt
@@ -73,6 +78,7 @@ qt6ct
 quickshell
 ripgrep
 rsync
+rust
 satty
 slurp
 smartmontools

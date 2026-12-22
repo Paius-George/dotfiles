@@ -8,6 +8,30 @@
 alias ls='ls --color=auto'
 alias ll='ls -lh --color=auto'
 alias la='ls -lah --color=auto'
+# eza, bat and delta use the terminal's 16 colors, so they follow the wallpaper by themselves.
+# Greys, with the accent on folders; green / yellow / red only for git.
+if command -v eza >/dev/null; then
+    export EZA_COLORS='di=1;34:ex=1:ln=36:or=31:ur=90:uw=90:ux=90:ue=90:gr=90:gw=90:gx=90:tr=90:tw=90:tx=90:sn=37:sb=90:da=90:uu=90:un=90:gu=90:gn=90:hd=90:xx=90:ga=32:gm=33:gd=31:gv=33:im=0:vi=0:mu=0:lo=0:do=0:co=0:cr=0:tm=90:bu=0:sc=0'
+    unalias ls ll la
+    # Only straight in a terminal and for options both know: in pipes and scripts eza waits
+    # for names on stdin, and `ls -ltr` means something else to it.
+    function ls {
+        local o
+        [[ -t 0 && -t 1 ]] || { command ls "$@"; return; }
+        for o; do [[ $o == -[!-]* && $o == *[!-alhdrR1F]* ]] && { command ls --color=auto "$@"; return; }; done
+        eza --icons=auto --group-directories-first --git --no-user --time-style=relative "$@"
+    }
+    function ll { ls -lh "$@"; }
+    function la { ls -lah "$@"; }
+    function tree { eza --tree --icons=auto --group-directories-first --level=3 "${@:-.}"; }
+fi
+if command -v bat >/dev/null; then
+    export BAT_THEME=ansi
+    function cat {
+        if [[ -t 1 && $# -gt 0 && " $*" != *" -"* ]]; then bat --style=plain --paging=never "$@"; else command cat "$@"; fi
+    }
+fi
+command -v delta >/dev/null && export GIT_PAGER=delta   # looks: [delta] in ~/.config/git/config
 alias grep='grep --color=auto'
 alias ..='cd ..'
 alias ...='cd ../..'

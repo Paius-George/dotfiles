@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# notifs status|signal - Waybar bell for the island's notification daemon
+# notifs status|signal - Waybar counter for the island's notification daemon
 # (~/.config/quickshell/island/Notifs.qml), which writes "count dnd waiting auto" to
 # $XDG_RUNTIME_DIR/notifs.state and sends Waybar signal 10 on every change.
-#   status -> Waybar JSON: bell with the number of notifications (bell-off when paused)
+#   status -> Waybar JSON: number of notifications ("off" when paused)
 #   signal -> refresh that Waybar module
 # Do-not-disturb, clear, etc: qs -p ~/.config/quickshell/island ipc call notifs ...
 set -uo pipefail
@@ -11,13 +11,13 @@ case ${1:-} in
   status)
     n=0 dnd=false w=0
     read -r n dnd w _ 2>/dev/null < "${XDG_RUNTIME_DIR:-/tmp}/notifs.state"
-    icon() { printf '<span font_family=\\"Material Symbols Rounded\\" size=\\"large\\" rise=\\"-2pt\\">%s</span>' "$1"; }
+    label="<span size='8.2pt' letter_spacing='900' alpha='55%'>MSG</span>  "
     if [[ $dnd == true ]]; then
-      printf '{"text":"%s%s","class":"paused","tooltip":"Do not disturb (%s waiting)"}\n' "$(icon notifications_off)" "$( ((w > 0)) && echo " $w")" "$w"
+      printf '{"text":"%soff","class":"paused","tooltip":"Do not disturb (%s waiting)"}\n' "$label" "$w"
     elif (( n > 0 )); then
-      printf '{"text":"%s","class":"unread","tooltip":"%s notification%s"}\n' "$(icon notifications_unread)" "$n" "$( ((n == 1)) || echo s)"
+      printf '{"text":"%s%s","class":"unread","tooltip":"%s notification%s"}\n' "$label" "$n" "$n" "$( ((n == 1)) || echo s)"
     else
-      printf '{"text":"%s","class":"empty","tooltip":"No notifications"}\n' "$(icon notifications)"
+      printf '{"text":"%s0","class":"empty","tooltip":"No notifications"}\n' "$label"
     fi ;;
   signal) pkill -RTMIN+10 -x waybar 2>/dev/null; true ;;
   *) echo "usage: notifs status|signal" >&2; exit 1 ;;

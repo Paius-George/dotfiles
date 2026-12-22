@@ -1,9 +1,15 @@
 // Quick Settings Control Center (on-demand popup, created in the island process and destroyed when closed).
 // Left-click tiles to toggle, right-click Wi-Fi/BT to open nmtui/bluetui, drag sliders.
+// State comes straight from the system services (NetworkManager, BlueZ, PipeWire, power-profiles)
+// and is always current; the island keeps them connected, so the panel opens with the real values.
 
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 
 Popup {
     id: pop
@@ -11,154 +17,120 @@ Popup {
     place: "top"
     cardWidth: 440
 
-    readonly property string stateCmd: Quickshell.env("HOME") + "/.local/bin/control-state"
-    property var st: ({
-        wifi: false, wifiName: "", bt: false, btDevices: 0,
-        nightlight: false, dnd: false, profile: "balanced",
-        themeMode: "dark", scheme: "smart", volume: 50, muted: false, brightness: 50, opacity: 100
-    })
+    readonly property string bin: Quickshell.env("HOME") + "/.local/bin/"
 
-    function applyState(raw, save) {
-        try {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object") {
-                pop.st = parsed;
-                if (save !== false) stateCache.setText(raw);
-            }
-        } catch (e) {}
-    }
-
-    // Last known state, shown at once while control-state reads the real one (~0.2 s):
-    // otherwise every tile starts "Off" and flips on in the middle of the open animation
-    FileView {
-        id: stateCache
-        path: Quickshell.env("HOME") + "/.cache/control-state.json"
-        blockLoading: true
-        printErrors: false
-    }
-    Component.onCompleted: { const t = stateCache.text(); if (t) pop.applyState(t, false); }
-
-    function runCmd(args) {
-        if (mutator.running) return;
-        mutator.command = [stateCmd].concat(args);
-        mutator.running = true;
-    }
-
-    // Fast non-blocking slider apply (never drops final drag value or snaps back)
-    property string pendingSliderKey: ""
-    property int pendingSliderVal: -1
-
-    function flushSlider() {
-        if (pendingSliderKey === "" || pendingSliderVal < 0) return;
-        const k = pendingSliderKey, v = pendingSliderVal;
-        pendingSliderKey = "";
-        pendingSliderVal = -1;
-        if (k === "volume") {
-            Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", v + "%"]);
-        } else if (k === "brightness") {
-            Quickshell.execDetached(["brightnessctl", "-q", "set", Math.max(2, v) + "%"]);
-        } else if (k === "opacity") {
-            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/opacity", "set", String(Math.max(0, v))]);
+    // ---- Wi-Fi, Bluetooth ----
+    readonly property bool wifi: Networking.wifiEnabled
+    readonly property string wifiName: {
+        for (const d of Networking.devices.values) {
+            if (d.type !== DeviceType.Wifi) continue;
+            const n = d.networks.values.find(n => n.connected);
+            if (n) return Quickshell.env("CONTROL_HIDE_SSID") === "1" ? "Connected" : n.name;
         }
+        return "";
+    }
+    readonly property bool bt: Bluetooth.defaultAdapter?.enabled ?? false
+    readonly property var btConnected: Bluetooth.devices.values.filter(d => d.connected)
+
+    // ---- power profile: saver -> balanced -> performance ----
+    readonly property int profile: PowerProfiles.profile
+    function nextProfile() {
+        PowerProfiles.profile = profile === PowerProfile.PowerSaver ? PowerProfile.Balanced
+            : profile === PowerProfile.Balanced && PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance
+            : PowerProfile.PowerSaver;
     }
 
-    function setSlider(key, val) {
-        pendingSliderKey = key;
-        pendingSliderVal = val;
-        if (!sliderTimer.running) sliderTimer.start();
-    }
-
-    Timer {
-        id: sliderTimer
+    // ---- volume, brightness ----
+    readonly property PwNodeAudio audio: Pipewire.defaultAudioSink?.audio ?? null
+    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+    property int brightness: 50
+    readonly property string backlight: "/sys/class/backlight/intel_backlight/"
+    FileView { id: blNow; path: pop.backlight + "brightness"; blockLoading: true }
+    FileView { id: blMax; path: pop.backlight + "max_brightness"; blockLoading: true }
+    Timer {   // at most one brightnessctl per 40 ms while dragging; the last value always lands
+        id: lumTimer
         interval: 40
-        repeat: false
-        onTriggered: pop.flushSlider()
+        onTriggered: Quickshell.execDetached(["brightnessctl", "-q", "set", pop.brightness + "%"])
     }
 
-    function profileLabel(p) {
-        if (p === "performance") return "Performance";
-        if (p === "power-saver") return "Power Saver";
-        return "Balanced";
+    // ---- background opacity of the apps (kitty, Zen, GTK), same level as SUPER+ALT+up/down ----
+    property int bgOpacity: Number(opFile.text()) || 0
+    FileView {
+        id: opFile
+        path: Quickshell.env("HOME") + "/.cache/hypr/opacity"
+        blockLoading: true; printErrors: false
+        watchChanges: true; onFileChanged: reload()
+        onLoaded: if (!opSet.running) pop.bgOpacity = Number(text()) || 0
     }
-    function profileIcon(p) {
-        if (p === "performance") return "bolt";
-        if (p === "power-saver") return "eco";
-        return "balance";
+    function setOpacity(v) { bgOpacity = v; if (!opSet.running) opSet.start(v); }
+    Process {   // one `opacity set` at a time while dragging; the last value always lands
+        id: opSet
+        property int sent: -1
+        function start(v) { sent = v; command = [pop.bin + "opacity", "set", String(v)]; running = true; }
+        onExited: Qt.callLater(() => { if (!opSet.running && pop.bgOpacity !== opSet.sent) opSet.start(pop.bgOpacity); })
     }
 
-    Process {
-        id: loader
-        command: [pop.stateCmd]
-        running: true
-        stdout: StdioCollector { onStreamFinished: pop.applyState(text) }
+    // ---- night light, do not disturb, dark / light ----
+    property bool night: false
+    Process { running: true; command: ["pgrep", "-x", "hyprsunset"]; onExited: code => pop.night = code === 0 }
+    readonly property bool dnd: notifState.text().split(" ")[1] === "true"
+    FileView {   // "count dnd waiting auto", written by ../Notifs.qml
+        id: notifState
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/notifs.state"
+        blockLoading: true; printErrors: false
+        watchChanges: true; onFileChanged: reload()
     }
-    Process {
-        id: mutator
-        stdout: StdioCollector { onStreamFinished: pop.applyState(text) }
+    readonly property bool light: modeFile.text().trim() === "light"
+    FileView { id: modeFile; path: Quickshell.env("HOME") + "/.cache/wallpaper/mode"; blockLoading: true; printErrors: false }
+
+    Component.onCompleted: {
+        const v = Number(blNow.text()) / Number(blMax.text());
+        if (isFinite(v)) brightness = Math.round(v * 100);
     }
+
+    function toggle(key) {
+        if (key === "wifi") Networking.wifiEnabled = !wifi;
+        else if (key === "bt") { if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !bt; }
+        else if (key === "night") { night = !night; Quickshell.execDetached([bin + "nightlight", night ? "on" : "off"]); }
+        else if (key === "dnd") Quickshell.execDetached(["qs", "-p", Quickshell.env("HOME") + "/.config/quickshell/island", "ipc", "call", "notifs", "toggleDnd"]);
+        else if (key === "profile") nextProfile();
+        else if (key === "theme") Quickshell.execDetached([bin + "wallpaper", "--toggle-mode"]);
+    }
+
+    readonly property string mono: "JetBrainsMono Nerd Font"
 
     // ---- header ----
     Item {
         id: header
-        width: parent.width; height: 28
+        width: parent.width; height: 24
         Row {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: 10
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Control Center"
+                text: "CONTROL"
                 color: pop.theme.text
-                font { family: "Inter"; pixelSize: 16; bold: true }
-            }
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: schemeRow.implicitWidth + 14; height: 22; radius: 8
-                color: schemeMa.containsMouse ? pop.theme.containerHigh : Qt.alpha(pop.theme.primary, 0.14)
-                Row {
-                    id: schemeRow
-                    anchors.centerIn: parent
-                    spacing: 4
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "palette"
-                        color: pop.theme.primary
-                        font { family: "Material Symbols Rounded"; pixelSize: 13 }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: pop.st.scheme || "smart"
-                        color: pop.theme.primary
-                        font { family: "Inter"; pixelSize: 10; bold: true }
-                    }
-                }
-                MouseArea {
-                    id: schemeMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: pop.runCmd(["toggle", "scheme"])
-                }
+                font { family: pop.mono; pixelSize: 13; weight: Font.Bold; letterSpacing: 2 }
             }
         }
         Row {
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            spacing: 6
+            anchors { right: parent.right; rightMargin: -6; verticalCenter: parent.verticalCenter }
+            spacing: 2
             Repeater {
                 model: [
-                    { icon: "monitor_heart", tip: "btop",  cmd: "uwsm app -- kitty --class=tui-float -e btop" },
-                    { icon: "tune",          tip: "audio", cmd: "uwsm app -- kitty --class=tui-float -e wiremix" },
-                    { icon: "power_settings_new", tip: "power", cmd: "~/.local/bin/popup power" }
+                    { icon: "monitor_heart", cmd: "uwsm app -- kitty --class=tui-float -e btop" },
+                    { icon: "tune",          cmd: "uwsm app -- kitty --class=tui-float -e wiremix" },
+                    { icon: "power_settings_new", cmd: "~/.local/bin/popup power" }
                 ]
-                Rectangle {
+                Item {
                     id: hdrBtn
                     required property var modelData
-                    width: 28; height: 28; radius: 8
-                    color: hdrMa.containsMouse ? pop.theme.containerHigh : pop.theme.container
+                    width: 30; height: 28
                     Text {
                         anchors.centerIn: parent
                         text: hdrBtn.modelData.icon
                         color: hdrMa.containsMouse ? pop.theme.primary : pop.theme.subtext
-                        font { family: "Material Symbols Rounded"; pixelSize: 17 }
+                        font { family: "Material Symbols Rounded"; pixelSize: 18 }
                     }
                     MouseArea {
                         id: hdrMa
@@ -172,62 +144,33 @@ Popup {
         }
     }
 
-    // ---- 3x2 quick toggles ----
-    Grid {
+    // ---- toggles: a table with 1 px lines; the accent only marks what is on ----
+    Rectangle {
         id: grid
         y: header.height + 14
-        columns: 2
-        spacing: 10
+        width: parent.width
+        height: 3 * 54 + 4
+        radius: 4
+        color: pop.theme.outline            // shows through the 1 px gaps as the lines
 
         readonly property var tiles: [
-            {
-                key: "wifi",
-                icon: pop.st.wifi ? "wifi" : "wifi_off",
-                title: "Wi-Fi",
-                sub: pop.st.wifi ? (pop.st.wifiName !== "" ? pop.st.wifiName : "On") : "Off",
-                active: pop.st.wifi,
-                rclick: "uwsm app -- kitty --class=tui-float -e nmtui"
-            },
-            {
-                key: "bt",
-                icon: pop.st.bt ? "bluetooth" : "bluetooth_disabled",
-                title: "Bluetooth",
-                sub: pop.st.bt ? (pop.st.btDevices > 0 ? (pop.st.btDevices + " connected") : "On") : "Off",
-                active: pop.st.bt,
-                rclick: "uwsm app -- kitty --class=tui-float -e bluetui"
-            },
-            {
-                key: "nightlight",
-                icon: pop.st.nightlight ? "bedtime" : "wb_sunny",
-                title: "Night Light",
-                sub: pop.st.nightlight ? "4000K" : "Off",
-                active: pop.st.nightlight,
-                rclick: ""
-            },
-            {
-                key: "dnd",
-                icon: pop.st.dnd ? "notifications_off" : "notifications",
-                title: "Do Not Disturb",
-                sub: pop.st.dnd ? "Muted" : "Active",
-                active: pop.st.dnd,
-                rclick: "qs -p ~/.config/quickshell/island ipc call notifs popLast"
-            },
-            {
-                key: "profile",
-                icon: pop.profileIcon(pop.st.profile),
-                title: "Power Profile",
-                sub: pop.profileLabel(pop.st.profile),
-                active: pop.st.profile === "performance",
-                rclick: ""
-            },
-            {
-                key: "theme",
-                icon: pop.st.themeMode === "light" ? "light_mode" : "dark_mode",
-                title: "Color Mode",
-                sub: pop.st.themeMode === "light" ? "Light" : "Dark",
-                active: pop.st.themeMode === "light",
-                rclick: "~/.local/bin/wallpaper"
-            }
+            { key: "wifi", title: "Wi-Fi", active: pop.wifi, icon: pop.wifi ? "wifi" : "wifi_off",
+              sub: pop.wifi ? (pop.wifiName || "On") : "Off",
+              rclick: "uwsm app -- kitty --class=tui-float -e nmtui" },
+            { key: "bt", title: "Bluetooth", active: pop.bt, icon: pop.bt ? "bluetooth" : "bluetooth_disabled",
+              sub: !pop.bt ? "Off" : pop.btConnected.length === 0 ? "On"
+                 : pop.btConnected.length === 1 ? pop.btConnected[0].name : pop.btConnected.length + " connected",
+              rclick: "uwsm app -- kitty --class=tui-float -e bluetui" },
+            { key: "night", title: "Night Light", active: pop.night, icon: pop.night ? "bedtime" : "wb_sunny",
+              sub: pop.night ? "4000K" : "Off", rclick: "" },
+            { key: "dnd", title: "Do Not Disturb", active: pop.dnd, icon: pop.dnd ? "notifications_off" : "notifications",
+              sub: pop.dnd ? "On" : "Off", rclick: "qs -p ~/.config/quickshell/island ipc call notifs popLast" },
+            { key: "profile", title: "Power Profile", active: pop.profile === PowerProfile.Performance,
+              icon: pop.profile === PowerProfile.Performance ? "bolt" : pop.profile === PowerProfile.PowerSaver ? "eco" : "balance",
+              sub: pop.profile === PowerProfile.Performance ? "Performance" : pop.profile === PowerProfile.PowerSaver ? "Power Saver" : "Balanced",
+              rclick: "" },
+            { key: "theme", title: "Color Mode", active: pop.light, icon: pop.light ? "light_mode" : "dark_mode",
+              sub: pop.light ? "Light" : "Dark", rclick: "~/.local/bin/wallpaper" }
         ]
 
         Repeater {
@@ -235,222 +178,88 @@ Popup {
             Rectangle {
                 id: tile
                 required property var modelData
+                required property int index
                 readonly property bool on: modelData.active
-                readonly property color fg: on ? pop.theme.primaryText : pop.theme.text
-                readonly property color subFg: on ? Qt.alpha(pop.theme.primaryText, 0.78) : pop.theme.subtext
+                readonly property real cellW: (grid.width - 3) / 2
+                x: 1 + (index % 2) * (cellW + 1)
+                y: 1 + Math.floor(index / 2) * 55
+                width: cellW; height: 54
+                topLeftRadius: index === 0 ? 3 : 0
+                topRightRadius: index === 1 ? 3 : 0
+                bottomLeftRadius: index === 4 ? 3 : 0
+                bottomRightRadius: index === 5 ? 3 : 0
+                color: tileMa.pressed ? pop.theme.containerHigh : tileMa.containsMouse ? pop.theme.container : pop.theme.surface
 
-                width: (pop.cardWidth - 2 * pop.padding - 10) / 2
-                height: 62
-                radius: 14
-                color: on ? pop.theme.primary : (tileMa.containsMouse ? pop.theme.containerHigh : pop.theme.container)
-                scale: tileMa.pressed ? 0.96 : 1
-                Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
-
+                Rectangle {                  // on: accent bar on the left edge
+                    width: 2; height: tile.on ? 26 : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: pop.theme.primary
+                    Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutQuart } }
+                }
                 Text {
                     id: tileIcon
-                    x: 14; anchors.verticalCenter: parent.verticalCenter
+                    x: 16; anchors.verticalCenter: parent.verticalCenter
                     text: tile.modelData.icon
-                    color: tile.fg
-                    font { family: "Material Symbols Rounded"; pixelSize: 24; variableAxes: ({ "FILL": tile.on ? 1 : 0 }) }
+                    color: tile.on ? pop.theme.primary : pop.theme.subtext
+                    font { family: "Material Symbols Rounded"; pixelSize: 20 }
                 }
                 Column {
-                    anchors { left: tileIcon.right; leftMargin: 12; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                    spacing: 1
+                    anchors { left: tileIcon.right; leftMargin: 14; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    spacing: 3
                     Text {
                         width: parent.width
-                        text: tile.modelData.title
+                        text: tile.modelData.title.toUpperCase()
                         elide: Text.ElideRight
-                        color: tile.fg
-                        font { family: "Inter"; pixelSize: 12; bold: true }
+                        color: pop.theme.subtext
+                        font { family: pop.mono; pixelSize: 9; letterSpacing: 1 }
                     }
                     Text {
                         width: parent.width
                         text: tile.modelData.sub
                         elide: Text.ElideRight
-                        color: tile.subFg
-                        font { family: "Inter"; pixelSize: 10 }
+                        color: tile.on ? pop.theme.text : pop.theme.subtext
+                        font { family: "Inter"; pixelSize: 13; weight: Font.Medium }
                     }
                 }
-
                 MouseArea {
                     id: tileMa
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: (mouse) => {
-                        if (mouse.button === Qt.RightButton && tile.modelData.rclick !== "") {
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton && tile.modelData.rclick !== "")
                             pop.runAfterClose(tile.modelData.rclick);
-                        } else {
-                            pop.runCmd(["toggle", tile.modelData.key]);
-                        }
+                        else
+                            pop.toggle(tile.modelData.key);
                     }
                 }
             }
         }
     }
 
-    // ---- sliders (volume + brightness) ----
+    // ---- volume, brightness, background opacity ----
     Column {
         id: sliders
-        y: grid.y + grid.height + 16
+        y: grid.y + grid.height + 14
         width: parent.width
-        spacing: 12
-
-        // Volume slider
-        Row {
-            width: parent.width; height: 32; spacing: 10
-            Rectangle {
-                width: 32; height: 32; radius: 10
-                color: pop.st.muted ? pop.theme.containerHigh : pop.theme.container
-                Text {
-                    anchors.centerIn: parent
-                    text: pop.st.muted ? "volume_off" : (pop.st.volume > 50 ? "volume_up" : "volume_down")
-                    color: pop.st.muted ? pop.theme.error : pop.theme.primary
-                    font { family: "Material Symbols Rounded"; pixelSize: 19 }
-                }
-                MouseArea {
-                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: pop.runCmd(["toggle", "mute"])
-                }
-            }
-            Rectangle {
-                id: volTrack
-                width: parent.width - 32 - 44 - 20; height: 14
-                anchors.verticalCenter: parent.verticalCenter
-                radius: 7
-                color: pop.theme.container
-                Rectangle {
-                    width: parent.width * (pop.st.volume / 100)
-                    height: parent.height; radius: 7
-                    color: pop.st.muted ? pop.theme.outline : pop.theme.primary
-                    Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                }
-                MouseArea {
-                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    function setFromX(mx) {
-                        const pct = Math.max(0, Math.min(100, Math.round((mx / width) * 100)));
-                        pop.st = Object.assign({}, pop.st, { volume: pct });
-                        pop.setSlider("volume", pct);
-                    }
-                    onPressed: (m) => setFromX(m.x)
-                    onPositionChanged: (m) => { if (pressed) setFromX(m.x); }
-                    onReleased: pop.flushSlider()
-                }
-            }
-            Text {
-                width: 44; anchors.verticalCenter: parent.verticalCenter
-                horizontalAlignment: Text.AlignRight
-                text: pop.st.volume + "%"
-                color: pop.theme.subtext
-                font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 11; bold: true }
-            }
+        spacing: 6
+        Gauge {
+            width: parent.width; theme: pop.theme
+            label: "VOL"; value: Math.round((pop.audio?.volume ?? 0) * 100); off: pop.audio?.muted ?? false
+            onLabelClicked: if (pop.audio) pop.audio.muted = !pop.audio.muted
+            onMoved: v => { if (pop.audio) pop.audio.volume = v / 100; }
         }
-
-        // Brightness slider
-        Row {
-            width: parent.width; height: 32; spacing: 10
-            Rectangle {
-                width: 32; height: 32; radius: 10
-                color: pop.theme.container
-                Text {
-                    anchors.centerIn: parent
-                    text: "brightness_6"
-                    color: pop.theme.primary
-                    font { family: "Material Symbols Rounded"; pixelSize: 19 }
-                }
-            }
-            Rectangle {
-                id: briTrack
-                width: parent.width - 32 - 44 - 20; height: 14
-                anchors.verticalCenter: parent.verticalCenter
-                radius: 7
-                color: pop.theme.container
-                Rectangle {
-                    width: parent.width * (pop.st.brightness / 100)
-                    height: parent.height; radius: 7
-                    color: pop.theme.primary
-                    Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                }
-                MouseArea {
-                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    function setFromX(mx) {
-                        const pct = Math.max(2, Math.min(100, Math.round((mx / width) * 100)));
-                        pop.st = Object.assign({}, pop.st, { brightness: pct });
-                        pop.setSlider("brightness", pct);
-                    }
-                    onPressed: (m) => setFromX(m.x)
-                    onPositionChanged: (m) => { if (pressed) setFromX(m.x); }
-                    onReleased: pop.flushSlider()
-                }
-            }
-            Text {
-                width: 44; anchors.verticalCenter: parent.verticalCenter
-                horizontalAlignment: Text.AlignRight
-                text: pop.st.brightness + "%"
-                color: pop.theme.subtext
-                font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 11; bold: true }
-            }
+        Gauge {
+            width: parent.width; theme: pop.theme
+            label: "LUM"; value: pop.brightness; min: 2
+            onMoved: v => { pop.brightness = v; if (!lumTimer.running) lumTimer.start(); }
         }
-
-        // Background Opacity slider (0% - 100%; click icon to toggle Glass / Solid)
-        Row {
-            width: parent.width; height: 32; spacing: 10
-            Rectangle {
-                width: 32; height: 32; radius: 10
-                color: pop.st.opacity < 98 ? pop.theme.primary : pop.theme.container
-                Text {
-                    anchors.centerIn: parent
-                    text: "blur_on"
-                    color: pop.st.opacity < 98 ? pop.theme.primaryText : pop.theme.primary
-                    font { family: "Material Symbols Rounded"; pixelSize: 19 }
-                }
-                MouseArea {
-                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: pop.runCmd(["toggle", "opacity"])
-                }
-            }
-            Rectangle {
-                id: opTrack
-                width: parent.width - 32 - 44 - 20; height: 14
-                anchors.verticalCenter: parent.verticalCenter
-                radius: 7
-                color: pop.theme.container
-                Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, pop.st.opacity / 100))
-                    height: parent.height; radius: 7
-                    color: pop.theme.primary
-                    Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                }
-                MouseArea {
-                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    function setFromX(mx) {
-                        const pct = Math.max(0, Math.min(100, Math.round((mx / width) * 100)));
-                        pop.st = Object.assign({}, pop.st, { opacity: pct });
-                        pop.setSlider("opacity", pct);
-                    }
-                    onPressed: (m) => setFromX(m.x)
-                    onPositionChanged: (m) => { if (pressed) setFromX(m.x); }
-                    onReleased: pop.flushSlider()
-                }
-            }
-            Text {
-                width: 44; anchors.verticalCenter: parent.verticalCenter
-                horizontalAlignment: Text.AlignRight
-                text: pop.st.opacity + "%"
-                color: pop.theme.subtext
-                font { features: { "tnum": 1 }; family: "Inter"; pixelSize: 11; bold: true }
-            }
+        Gauge {   // click the label: solid / last glass level
+            width: parent.width; theme: pop.theme
+            label: "OPA"; value: pop.bgOpacity
+            onLabelClicked: Quickshell.execDetached([pop.bin + "opacity", "toggle"])
+            onMoved: v => pop.setOpacity(v)
         }
-    }
-
-    Text {
-        y: sliders.y + sliders.height + 14
-        width: parent.width
-        horizontalAlignment: Text.AlignHCenter
-        text: "Click toggle  ·  Right-click settings  ·  Esc close"
-        color: Qt.alpha(pop.theme.subtext, 0.7)
-        font { family: "Inter"; pixelSize: 10 }
     }
 }

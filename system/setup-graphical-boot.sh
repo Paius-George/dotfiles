@@ -48,6 +48,23 @@ else
     echo "==> No GRUB found: add 'quiet splash' to your boot loader's kernel line yourself"
 fi
 
+# Unified kernel image (archinstall's default): the kernel line is baked into the .efi from
+# /etc/kernel/cmdline and what /etc/default/grub says is ignored.
+cmdline=${CMDLINE_FILE:-/etc/kernel/cmdline}
+if [[ -f $cmdline ]] && grep -qsE '^[a-z]+_uki=' /etc/mkinitcpio.d/*.preset; then
+    echo "==> Unified kernel image: quiet splash"
+    line=$(tr '\n' ' ' < "$cmdline"); line=${line%"${line##*[! ]}"}
+    new=$line
+    for opt in quiet splash loglevel=3 rd.udev.log_level=3 systemd.show_status=auto; do
+        [[ " $new " == *" $opt "* ]] || new+=" $opt"
+    done
+    if [[ $new != "$line" ]]; then
+        cp -n "$cmdline" "$cmdline.bak-dotfiles"
+        printf '%s\n' "$new" > "$cmdline"
+        initramfs=1
+    fi
+fi
+
 echo "==> Autologin on tty1 for $user"
 conf=/etc/systemd/system/getty@tty1.service.d/autologin.conf
 want="[Service]
