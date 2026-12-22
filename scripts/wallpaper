@@ -5,6 +5,7 @@
 #   wallpaper --random       -> a random one
 #   wallpaper --dark|--light -> switch color scheme mode on current wallpaper
 #   wallpaper --toggle-mode  -> toggle dark / light color scheme
+#   wallpaper --accent NAME  -> accent for black-and-white wallpapers (`wallpaper-palette --accents dark`)
 #   wallpaper --mode         -> print current mode ("dark" or "light")
 #   wallpaper --restore      -> restore active video wallpaper on login (static is restored by awww)
 set -euo pipefail
@@ -15,6 +16,8 @@ CURRENT="$CACHE_DIR/current"       # symlink to the active wallpaper (image or v
 COLOR_SRC="$CACHE_DIR/color-src"   # image used for matugen / hyprlock
 VIDEO_FRAME="$CACHE_DIR/video-frame.jpg"
 MODE_FILE="$CACHE_DIR/mode"        # "dark" or "light"
+ACCENT_FILE="$CACHE_DIR/accent"    # accent chosen for black-and-white wallpapers
+NEUTRAL_FILE="$CACHE_DIR/neutral"  # "yes" while the wallpaper is black-and-white (for the control center)
 MPV_SOCK="${XDG_RUNTIME_DIR:-/tmp}/mpvpaper.sock"
 mkdir -p "$CACHE_DIR"
 
@@ -52,7 +55,8 @@ apply_colors() {
   local img="$1" mode="$2" palette
   # matugen fills the templates; the colors themselves come from wallpaper-palette
   # (matte greys + one accent, tools/src/bin/wallpaper-palette.rs)
-  palette=$("$HOME/.local/bin/wallpaper-palette" "$img" "$mode") || palette='{"clock_ink":"#f2f2f4"}'
+  palette=$("$HOME/.local/bin/wallpaper-palette" "$img" "$mode" "$(cat "$ACCENT_FILE" 2>/dev/null || echo gray)") || palette='{"clock_ink":"#f2f2f4"}'
+  [[ $palette == *'"neutral":"yes"'* ]] && echo yes > "$NEUTRAL_FILE" || echo no > "$NEUTRAL_FILE"
   matugen image "$img" -m "$mode" -t scheme-monochrome --prefer saturation --import-json-string "$palette" -q
   if command -v gsettings >/dev/null; then
     if [[ $mode == light ]]; then
@@ -100,6 +104,12 @@ case "${1:-}" in
     [[ -f $src ]] || { notify-send -u critical "Theme" "No active wallpaper found"; exit 1; }
     apply_colors "$src" "$mode"
     notify-send -u low -i "$src" "Theme" "Switched to ${mode} mode"
+    exit 0 ;;
+  --accent)
+    "$HOME/.local/bin/wallpaper-palette" --accents dark | grep -q "^${2:?usage: wallpaper --accent NAME} " || { echo "unknown accent: $2" >&2; exit 1; }
+    echo "$2" > "$ACCENT_FILE"
+    src=$(readlink -f "$COLOR_SRC" 2>/dev/null || true)
+    [[ -f $src ]] && apply_colors "$src" "$(get_mode)"
     exit 0 ;;
   "")
     # Visual picker (Quickshell); pressing again closes it. Fallback: wofi list

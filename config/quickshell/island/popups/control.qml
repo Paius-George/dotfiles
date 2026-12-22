@@ -83,6 +83,20 @@ Popup {
     readonly property bool light: modeFile.text().trim() === "light"
     FileView { id: modeFile; path: Quickshell.env("HOME") + "/.cache/wallpaper/mode"; blockLoading: true; printErrors: false }
 
+    // ---- accent for black-and-white wallpapers (they have no color of their own) ----
+    readonly property bool neutral: neutralFile.text().trim() === "yes"
+    property string accent: accentFile.text().trim() || "gray"
+    property var accents: []       // [{name, hex}]
+    FileView { id: neutralFile; path: Quickshell.env("HOME") + "/.cache/wallpaper/neutral"; blockLoading: true; printErrors: false }
+    FileView { id: accentFile; path: Quickshell.env("HOME") + "/.cache/wallpaper/accent"; blockLoading: true; printErrors: false }
+    Process {
+        running: pop.neutral
+        command: [pop.bin + "wallpaper-palette", "--accents", pop.light ? "light" : "dark"]
+        stdout: StdioCollector {
+            onStreamFinished: pop.accents = text.trim().split("\n").map(l => ({ name: l.split(" ")[0], hex: l.split(" ")[1] }))
+        }
+    }
+
     Component.onCompleted: {
         const v = Number(blNow.text()) / Number(blMax.text());
         if (isFinite(v)) brightness = Math.round(v * 100);
@@ -260,6 +274,45 @@ Popup {
             label: "OPA"; value: pop.bgOpacity
             onLabelClicked: Quickshell.execDetached([pop.bin + "opacity", "toggle"])
             onMoved: v => pop.setOpacity(v)
+        }
+        Item {    // accent, only while the wallpaper is black-and-white
+            visible: pop.neutral
+            width: parent.width; height: 26
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "ACC"
+                color: pop.theme.subtext
+                font { family: pop.mono; pixelSize: 11; letterSpacing: 1; weight: Font.Medium }
+            }
+            Row {
+                x: 48; height: parent.height
+                Repeater {
+                    model: pop.accents
+                    Item {
+                        id: swatch
+                        required property var modelData
+                        readonly property bool on: modelData.name === pop.accent
+                        width: 28; height: 26
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: swatch.on ? 18 : swatchMa.containsMouse ? 15 : 12; height: width
+                            radius: 2
+                            color: swatch.modelData.hex
+                            Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        }
+                        MouseArea {
+                            id: swatchMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                pop.accent = swatch.modelData.name;
+                                Quickshell.execDetached([pop.bin + "wallpaper", "--accent", pop.accent]);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

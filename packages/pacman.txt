@@ -78,6 +78,7 @@ qt6ct
 quickshell
 ripgrep
 rsync
+rtkit
 rust
 satty
 slurp

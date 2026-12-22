@@ -2,6 +2,7 @@
 // Type to search apps (or start with "=" to calculate), Enter/click to launch or copy.
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 
@@ -232,6 +233,12 @@ Popup {
                     sourceSize: Qt.size(64, 64)
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
+                    // grey, so the list has one accent; the selected one gets its colors back
+                    layer { enabled: true; smooth: true }
+                    layer.effect: MultiEffect {
+                        saturation: row.index === list.currentIndex ? 0 : -1
+                        Behavior on saturation { NumberAnimation { duration: 120 } }
+                    }
                 }
                 Text {
                     anchors.centerIn: parent

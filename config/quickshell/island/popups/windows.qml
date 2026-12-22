@@ -1,6 +1,7 @@
 // Window switcher (SUPER+Tab) - jump to or close any open window across all workspaces.
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 
@@ -156,6 +157,12 @@ Popup {
                     sourceSize: Qt.size(56, 56)
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
+                    // grey, so the list has one accent; the selected one gets its colors back
+                    layer { enabled: true; smooth: true }
+                    layer.effect: MultiEffect {
+                        saturation: row.index === list.currentIndex ? 0 : -1
+                        Behavior on saturation { NumberAnimation { duration: 120 } }
+                    }
                 }
                 Text {
                     anchors.centerIn: parent

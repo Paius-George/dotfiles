@@ -1,13 +1,16 @@
-//! wallpaper-palette IMAGE dark|light - the desktop's colors, as JSON that matugen merges
+//! wallpaper-palette IMAGE dark|light [ACCENT] - the desktop's colors, as JSON that matugen merges
 //! over its own (`matugen image ... --import-json-string "$(wallpaper-palette ...)"`), so
 //! every template gets them through the usual {{colors.<role>.default.hex}}.
 //!
 //! Matte greys and one accent. Matugen washes every accent out to a pastel and falls back
 //! to a fixed blue on black-and-white images; this picks the hue that stands out the most
 //! (a small red gate on a grey sea counts more than the sea) and keeps it saturated.
-//! Black-and-white wallpapers get a neutral accent.
+//! Black-and-white wallpapers get a neutral accent, or ACCENT: one of the names that
+//! `wallpaper-palette --accents dark|light` prints with their colors (the control center
+//! offers them). It is ignored when the image has a color of its own.
 //!
-//! One extra key: {{clock_ink}}, the desktop clock's color, dark on a bright wallpaper.
+//! Extra keys: {{clock_ink}}, the desktop clock's color, dark on a bright wallpaper;
+//! {{neutral}}, "yes" for a black-and-white image.
 //! ffmpeg does the decoding, so every image and video format works.
 
 use std::process::{Command, exit};
@@ -44,6 +47,10 @@ const ROLES: &[(&str, &str, &str)] = &[
     ("error", "#e5484d", "#c62a2f"),
     ("on_error", "#0d0d0f", "#ffffff"),
 ];
+
+/// Accents to choose from for black-and-white wallpapers, with their hue
+const ACCENTS: &[(&str, f64)] =
+    &[("red", 25.0), ("orange", 55.0), ("yellow", 90.0), ("green", 140.0), ("cyan", 200.0), ("blue", 250.0), ("violet", 300.0)];
 
 /// Lightness, chroma, hue (degrees)
 #[derive(Clone, Copy)]
@@ -113,14 +120,30 @@ fn fit(l: f64, mut c: f64, h: f64) -> String {
     }
 }
 
-fn accent(px: &[Lch], light: bool) -> Accent {
-    let neutral = || {
-        let (p, c) = if light { ("#26262a", "#d4d4d9") } else { ("#e6e6e6", "#34343a") };
-        Accent { primary: p.into(), container: c.into() }
+fn neutral(light: bool) -> Accent {
+    let (p, c) = if light { ("#26262a", "#d4d4d9") } else { ("#e6e6e6", "#34343a") };
+    Accent { primary: p.into(), container: c.into() }
+}
+
+fn tinted(h: f64, c: f64, light: bool) -> Accent {
+    // yellow to green need more light to look as bright as red or blue
+    let l = match (light, h > 60.0 && h < 200.0) {
+        (true, _) => 0.52,
+        (false, true) => 0.75,
+        (false, false) => 0.65,
     };
+    Accent { primary: fit(l, c, h), container: fit(if light { 0.86 } else { 0.34 }, c * 0.45, h) }
+}
+
+fn chosen(name: &str, light: bool) -> Option<Accent> {
+    ACCENTS.iter().find(|(n, _)| *n == name).map(|&(_, h)| tinted(h, 0.16, light))
+}
+
+/// None for a black-and-white image
+fn accent(px: &[Lch], light: bool) -> Option<Accent> {
     let colored: Vec<Lch> = px.iter().copied().filter(|p| p.c > 0.05 && p.l > 0.15 && p.l < 0.95).collect();
     if colored.is_empty() || (colored.len() as f64) < px.len() as f64 * 0.003 {
-        return neutral();
+        return None;
     }
     // strongest 10-degree hue bin; the cube makes vivid pixels outweigh large dull areas
     let mut bins = [0.0; 36];
@@ -132,7 +155,7 @@ fn accent(px: &[Lch], light: bool) -> Accent {
 
     let mut near: Vec<Lch> = colored.into_iter().filter(|p| hue_distance(p.h, top) <= 15.0).collect();
     if near.is_empty() {
-        return neutral();
+        return None;
     }
     let (x, y) = near.iter().fold((0.0, 0.0), |(x, y), p| {
         let w = p.c * p.c;
@@ -142,14 +165,7 @@ fn accent(px: &[Lch], light: bool) -> Accent {
     near.sort_by(|a, b| a.c.total_cmp(&b.c));
     let vivid = near[near.len() * 9 / 10].c;
 
-    let c = (vivid * 1.4).clamp(0.13, 0.2);
-    // yellow to green need more light to look as bright as red or blue
-    let l = match (light, h > 60.0 && h < 200.0) {
-        (true, _) => 0.52,
-        (false, true) => 0.75,
-        (false, false) => 0.65,
-    };
-    Accent { primary: fit(l, c, h), container: fit(if light { 0.86 } else { 0.34 }, c * 0.45, h) }
+    Some(tinted(h, (vivid * 1.4).clamp(0.13, 0.2), light))
 }
 
 /// Text color for a part of the screen (fractions of its size)
@@ -177,17 +193,28 @@ fn pixels(path: &str) -> Option<Vec<Lch>> {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let (path, light) = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        [path] | [path, "dark"] => (path, false),
-        [path, "light"] => (path, true),
+    let (path, light, choice) = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["--accents", mode] => {
+            let light = mode == "light";
+            println!("gray {}", neutral(light).primary);
+            for (name, _) in ACCENTS {
+                println!("{name} {}", chosen(name, light).map_or(String::new(), |a| a.primary));
+            }
+            return;
+        }
+        [path] | [path, "dark"] => (path, false, ""),
+        [path, "light"] => (path, true, ""),
+        [path, mode @ ("dark" | "light"), choice] => (path, mode == "light", choice),
         _ => {
-            eprintln!("usage: wallpaper-palette IMAGE [dark|light]");
+            eprintln!("usage: wallpaper-palette IMAGE [dark|light [ACCENT]] | --accents dark|light");
             exit(1);
         }
     };
     // unreadable image: neutral colors, so a theme can still be generated
     let px = pixels(path).unwrap_or_default();
-    let accent = accent(&px, light);
+    let own = accent(&px, light);
+    let is_neutral = if own.is_none() { "yes" } else { "no" };
+    let accent = own.or_else(|| chosen(choice, light)).unwrap_or_else(|| neutral(light));
     let clock = if px.is_empty() { "#f2f2f4" } else { ink(&px, (0.02, 0.26), (0.7, 0.97)) };
 
     let mut roles: Vec<(&str, &str)> = ROLES.iter().map(|&(name, d, l)| (name, if light { l } else { d })).collect();
@@ -207,5 +234,21 @@ fn main() {
             format!(r#""{name}":{{"default":{v},"dark":{v},"light":{v}}}"#)
         })
         .collect();
-    println!(r#"{{"clock_ink":"{clock}","colors":{{{}}}}}"#, colors.join(","));
+    println!(r#"{{"clock_ink":"{clock}","neutral":"{is_neutral}","colors":{{{}}}}}"#, colors.join(","));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grey_images_take_the_chosen_accent() {
+        let grey = vec![from_rgb(&[90, 90, 90]); 100];
+        assert!(accent(&grey, false).is_none());
+        assert!(accent(&vec![from_rgb(&[200, 40, 30]); 100], false).is_some());
+        for (name, _) in ACCENTS {
+            assert!(chosen(name, false).is_some_and(|a| a.primary != neutral(false).primary));
+        }
+        assert!(chosen("gray", false).is_none() && chosen("", true).is_none());
+    }
 }
