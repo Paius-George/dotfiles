@@ -11,8 +11,8 @@ gaps_in=4 gaps_out=6     # normal values, as in hyprland.lua
 on() {
   [[ -e $state ]] && return 0
   # remember whether DND was already on, so "off" doesn't turn it off by mistake
-  dunstctl is-paused > "$state"
-  dunstctl set-paused true
+  timeout 1 qs -p "$island" ipc call notifs isDnd > "$state" 2>/dev/null || echo false > "$state"
+  timeout 1 qs -p "$island" ipc call notifs setDnd true >/dev/null 2>&1
   pkill -SIGUSR1 -x waybar                                    # hide the bar
   timeout 1 qs -p "$island" ipc call island hide true >/dev/null 2>&1   # hide the island
   # side margins = 16% of the focused monitor's logical width
@@ -27,8 +27,8 @@ off() {
   hyprctl eval "hl.config({ general = { gaps_in = $gaps_in, gaps_out = $gaps_out }, decoration = { dim_inactive = false, dim_strength = 0.06 } })" >/dev/null
   pkill -SIGUSR1 -x waybar
   timeout 1 qs -p "$island" ipc call island hide false >/dev/null 2>&1
-  [[ $paused == false ]] && dunstctl set-paused false
-  "$HOME/.local/bin/notifs" signal 2>/dev/null; true
+  [[ $paused == true ]] || timeout 1 qs -p "$island" ipc call notifs setDnd false >/dev/null 2>&1
+  true
 }
 
 case ${1:-toggle} in

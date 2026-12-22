@@ -10,13 +10,13 @@ brightnessctl
 btop
 btrfs-progs
 cava
+chafa
 cliphist
 dmidecode
 dnsmasq
 docker
 docker-buildx
 docker-compose
-dunst
 edk2-ovmf
 efibootmgr
 fastfetch

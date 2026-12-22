@@ -1,10 +1,10 @@
-//@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
 // Music popup - on-demand MPRIS controller with synced lyrics, styled after
 // Serpantinum's music panel (spinning vinyl cover, seek bar, lyrics tab).
 // Written from scratch; lyrics come only from lrclib.net (open source).
 //
-// Launched by ~/.local/bin/musicpop (SUPER+M or click the track in Waybar);
-// fully exits when closed, so it uses no RAM in the background.
+// Toggled by ~/.local/bin/musicpop (SUPER+M, or a click on the island while music plays).
+// The island process (../shell.qml) creates it when opened and destroys it when closed,
+// so it opens at once and uses no RAM in the background.
 //   Space: play/pause   n / p: next / previous   Left / Right: seek 5s
 //   Esc or click outside: close
 
@@ -15,8 +15,11 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 
-ShellRoot {
+Scope {
     id: root
+    // closing: tell the island to destroy this popup (Hyprland fades the layer out)
+    signal finished()
+    function close() { finished(); }
 
     // matugen rewrites Theme.qml on every wallpaper change and Quickshell hot-reloads
     // the config to pick up the new colors; hide its "config reloaded" popup.
@@ -177,7 +180,7 @@ ShellRoot {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         WlrLayershell.namespace: "musicpop"
 
-        MouseArea { anchors.fill: parent; onClicked: Qt.quit() }
+        MouseArea { anchors.fill: parent; onClicked: root.close() }
 
         Item {
             id: keys
@@ -185,7 +188,7 @@ ShellRoot {
             Component.onCompleted: forceActiveFocus()
             Keys.onPressed: (e) => {
                 const p = root.player;
-                if (e.key === Qt.Key_Escape) Qt.quit();
+                if (e.key === Qt.Key_Escape) root.close();
                 else if (!p) return;
                 else if (e.key === Qt.Key_Space) p.togglePlaying();
                 else if (e.key === Qt.Key_N && p.canGoNext) p.next();
@@ -205,18 +208,25 @@ ShellRoot {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.rightMargin: 8
-            anchors.topMargin: shown ? 36 : 16
+            anchors.topMargin: 36
             radius: 18
-            color: Qt.alpha(theme.surface, 0.86)
-            border.width: 1
-            border.color: Qt.alpha(theme.outline, 0.55)
+            color: "transparent"
             clip: true
 
+            // liquid glass (Glass.qml, the same as the popups'); blurred by Hyprland
+            Glass { anchors.fill: parent; radius: card.radius }
+
+            // Same motion as the popups: Hyprland fades the layer in and out (blur included),
+            // the card settles from just above on a gentle ease-out
             property bool shown: false
             Component.onCompleted: shown = true
-            opacity: shown ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+            scale: shown ? 1 : 0.97
+            transformOrigin: Item.TopRight
+            transform: Translate {
+                y: card.shown ? 0 : -10
+                Behavior on y { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.33, 1, 0.68, 1, 1, 1] } }
+            }
+            Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.33, 1, 0.68, 1, 1, 1] } }
 
             MouseArea { anchors.fill: parent }   // swallow clicks so they don't close the popup
 

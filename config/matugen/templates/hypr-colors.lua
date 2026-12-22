@@ -5,7 +5,8 @@ return {
     tertiary  = "rgba({{colors.tertiary.default.hex_stripped}}ff)",
     surface   = "rgba({{colors.surface.default.hex_stripped}}ff)",
     outline   = "rgba({{colors.outline_variant.default.hex_stripped}}ff)",
-    glow      = "rgba({{colors.primary.default.hex_stripped}}38)",   -- active window glow
+    focus     = "rgba({{colors.primary.default.hex_stripped}}b3)",   -- focused window hairline
+    hairline  = "rgba({{colors.on_surface.default.hex_stripped}}1a)",  -- light edge on the other windows
     -- group tabs
     on_surface   = "rgba({{colors.on_surface.default.hex_stripped}}ff)",
     on_primary   = "rgba({{colors.on_primary.default.hex_stripped}}ff)",

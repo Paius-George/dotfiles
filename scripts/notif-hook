@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-# notif-hook - dunst runs this for every notification ([bar-bell] rule in dunstrc).
-# dunst can't pass extra arguments to a script, hence this tiny wrapper.
-exec "$HOME/.local/bin/notifs" signal

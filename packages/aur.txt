@@ -1,3 +1,4 @@
+ani-cli
 bibata-cursor-theme-bin
 en-croissant-bin
 mpvpaper

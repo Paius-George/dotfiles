@@ -1,11 +1,11 @@
-//@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
 // Wallpaper picker - a recreation of Serpantinum's "classic" picker
 // (github.com/ilyamiro/serpantinum, AGPL-3.0, by ilyamiro). Geometry, timings
 // and color filters follow src/quickshell/wallpaper/WallpaperPicker.qml, so this
 // file is likewise under AGPL-3.0. Sizes are Serpantinum's 1920px values scaled
 // to the current screen width.
 //
-// Launched by ~/.local/bin/wallpaper (SUPER+W); quits after a pick.
+// Toggled by ~/.local/bin/wallpaper (SUPER+W). The island process (../shell.qml) creates
+// it when opened and destroys it after a pick or Esc, so it opens at once.
 //   Left/Right, h/l, scroll : browse        Enter / click a card : apply
 //   Esc                     : close (or leave search first)
 
@@ -15,16 +15,12 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-ShellRoot {
+Scope {
     id: root
 
-    // matugen rewrites Theme.qml on every wallpaper change and Quickshell hot-reloads
-    // the config to pick up the new colors; hide its "config reloaded" popup.
-    Connections {
-        target: Quickshell
-        function onReloadCompleted() { Quickshell.inhibitReloadPopup(); }
-        function onReloadFailed(error) { Quickshell.inhibitReloadPopup(); }
-    }
+    // closing: tell the island to destroy this picker
+    signal finished()
+    function close() { finished(); }
 
     readonly property string home: Quickshell.env("HOME")
     property var allItems: []        // [{name, path, hex, bucket}] from wallpaper-colors
@@ -113,7 +109,7 @@ ShellRoot {
 
     function apply(path) {
         Quickshell.execDetached([root.home + "/.local/bin/wallpaper", path]);
-        Qt.quit();
+        root.close();
     }
 
     // ---- window -------------------------------------------------------------
@@ -159,7 +155,7 @@ ShellRoot {
             Component.onCompleted: forceActiveFocus()
 
             Keys.onPressed: (e) => {
-                if (e.key === Qt.Key_Escape) Qt.quit();
+                if (e.key === Qt.Key_Escape) root.close();
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (currentItem) root.apply(currentItem.path); }
                 else if (e.key === Qt.Key_Left  || e.key === Qt.Key_H) decrementCurrentIndex();
                 else if (e.key === Qt.Key_Right || e.key === Qt.Key_L) incrementCurrentIndex();
@@ -169,7 +165,7 @@ ShellRoot {
             }
 
             // Click on empty space closes the picker
-            TapHandler { onTapped: Qt.quit() }
+            TapHandler { onTapped: root.close() }
 
             // Wheel: accumulate deltas (touchpads send small ones), throttled like Serpantinum
             MouseArea {

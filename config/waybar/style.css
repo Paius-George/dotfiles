@@ -1,4 +1,5 @@
-/* Full-width frosted Waybar (Material You via Matugen) */
+/* Full-width transparent Waybar, macOS menu bar style: no background, monochrome,
+   the wallpaper accent only on states that need attention (Matugen colors) */
 
 @import "colors.css";
 
@@ -12,8 +13,10 @@
   min-height: 0;
   font-family: "Inter", "JetBrainsMono Nerd Font", "WenQuanYi Zen Hei";
   font-feature-settings: "tnum";
-  font-weight: normal;
-  font-size: 14px;
+  font-weight: 500;
+  font-size: 13.5px;
+  /* a soft shadow keeps the text readable on light wallpapers */
+  text-shadow: 0 1px 3px alpha(black, 0.45);
 }
 
 window#waybar {
@@ -22,10 +25,8 @@ window#waybar {
 
 #waybar > box {
   border-radius: 0px;
-  border-bottom: 1px solid alpha(@foreground, 0.12);
-  margin: 0px 0px 2px 0px;
-  background-color: alpha(@background, 0.90);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  margin: 0px 0px 2px 0px;  /* keeps the bar 28 px tall, the island pill is sized to it */
+  background-color: transparent;   /* no bar: the icons float on the wallpaper (macOS Tahoe) */
   min-height: 26px;
   transition-property: background-color;
   transition-duration: 0.4s;
@@ -43,7 +44,7 @@ button {
   box-shadow: none;
   border: none;
   border-radius: 8px;
-  transition: all 0.3s cubic-bezier(0.05, 0.7, 0.1, 1);
+  transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 button:hover {
@@ -56,36 +57,35 @@ button:hover {
 }
 
 #workspaces button {
-  padding: 0px 6px;
-  margin: 2px 3px;
-  font-size: 15px;
-  opacity: 0.9;
+  padding: 0px 7px;
+  margin: 3px 1px;
+  font-size: 14px;
+  opacity: 0.75;
   color: @foreground;
   border-radius: 8px;
-  transition: all 0.35s cubic-bezier(0.05, 0.7, 0.1, 1);
+  transition: all 0.35s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 #workspaces button.empty {
-  opacity: 0.38;
+  opacity: 0.35;
   color: alpha(@foreground, 0.5);
 }
 
 #workspaces button.active,
 #workspaces button.empty.active {
-  background-color: alpha(@red, 0.16);
-  color: @red;
+  background-color: alpha(@foreground, 0.14);
+  color: @foreground;
   opacity: 1;
 }
 
 #workspaces button:hover,
 #workspaces button.empty:hover {
   background-color: alpha(@foreground, 0.08);
-  color: @red;
+  color: @foreground;
   opacity: 1;
 }
 
 #memory,
-#mpris,
 #tray,
 #cpu,
 #clock,
@@ -102,17 +102,39 @@ button:hover {
 #idle_inhibitor,
 #custom-updatespacman {
   min-width: 14px;
-  padding: 0px 4px;
-  margin: 0px 2px;
+  padding: 0px 7px;
+  margin: 3px 1px;          /* room above/below for the hover pill */
+  border-radius: 7px;
   opacity: 0.88;
   color: @foreground;
+  transition: background-color 0.25s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* macOS menu bar: a soft rounded highlight under whatever the pointer is on */
+#battery:hover,
+#network:hover,
+#pulseaudio:hover,
+#custom-notifications:hover,
+#custom-drawer:hover,
+#backlight:hover,
+#bluetooth:hover,
+#custom-nightlight:hover,
+#power-profiles-daemon:hover,
+#idle_inhibitor:hover,
+#memory:hover,
+#cpu:hover,
+#custom-updatespacman:hover,
+#custom-arch:hover {
+  background-color: alpha(@foreground, 0.10);
+  opacity: 1;
 }
 
 #custom-arch {
   opacity: 1;
-  color: @red;
-  padding: 0px 2px 0px 8px;
-  margin: 0px;
+  color: @foreground;
+  font-size: 15px;
+  padding: 0px 9px 0px 8px;
+  margin: 3px 4px 3px 6px;
 }
 
 #clock,
@@ -120,9 +142,6 @@ button:hover {
   opacity: 1;
 }
 
-#bluetooth {
-  padding: 0px;
-}
 
 #tray {
   opacity: 1;
@@ -154,34 +173,19 @@ button:hover {
   margin-left: 6px;
 }
 
-#custom-separator,
-#custom-separator2 {
-  opacity: 0.25;
-  padding: 2px 4px 0px 4px;
-  color: @foreground;
-}
 
-#mpris {
-  margin: 0px 4px 0px 0px;
-  opacity: 0.92;
-  color: @foreground;
-  transition: color 0.3s cubic-bezier(0.2, 0, 0, 1);
-}
-
-#mpris:hover {
-  color: @red;
-}
 
 tooltip {
-  padding: 7px 11px;
-  background: alpha(@background, 0.94);
+  padding: 6px 10px;
+  background: alpha(@background, 0.92);
   font-size: 12px;
-  border: 1px solid alpha(@foreground, 0.16);
-  border-radius: 12px;
+  border: 1px solid alpha(@foreground, 0.10);
+  border-radius: 10px;
 }
 
 tooltip label {
   color: @foreground;
+  text-shadow: none;
   font-weight: normal;
 }
 
@@ -222,20 +226,13 @@ tooltip label {
   padding: 0px 8px 0px 4px;
 }
 
-/* Power menu button */
-#custom-power {
-  padding: 0px 10px 0px 6px;
-  font-size: 13px;
-  color: @foreground;
-}
-
-#custom-power:hover {
-  color: @red;
-}
 
 /* Drawer chevron for the hidden system icons */
 #custom-drawer {
   opacity: 0.6;
-  transition: opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
-#system:hover #custom-drawer { opacity: 1; color: @accent; }
+#system:hover #custom-drawer { opacity: 1; }
+
+/* the bell is the last thing on the right: keep it off the screen edge */
+#custom-notifications { margin-right: 6px; }

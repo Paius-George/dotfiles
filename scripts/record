@@ -46,7 +46,7 @@ start() {
 case ${1:-toggle} in
   stop)   running && stop; exit 0 ;;
   status)
-    if running; then echo '{"text":"󰑊 REC","class":"recording","tooltip":"Recording - click to stop (SUPER+R)"}'
+    if running; then echo '{"text":"<span font_family=\"Material Symbols Rounded\" size=\"large\" rise=\"-2pt\">radio_button_checked</span> REC","class":"recording","tooltip":"Recording - click to stop (SUPER+R)"}'
     else echo '{"text":""}'; fi ;;
   toggle|area) if running; then stop; else start area; fi ;;
   screen)      if running; then stop; else start screen; fi ;;

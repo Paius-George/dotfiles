@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# musicpop - toggle the music popup (Quickshell). Pressing again closes it.
-cfg="$HOME/.config/quickshell/musicpop"
-pkill -f "^(/usr/bin/)?qs -p $cfg\$" && exit 0
-exec qs -p "$cfg"
+# musicpop - toggle the music popup of the island (~/.config/quickshell/island/musicpop).
+# Pressing again closes it. The island process creates it on demand, so it opens at once.
+exec qs -p "$HOME/.config/quickshell/island" ipc call popups toggle musicpop >/dev/null

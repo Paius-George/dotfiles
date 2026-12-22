@@ -14,7 +14,7 @@ set -euo pipefail
 DIR="$HOME/Pictures/Wallpapers"
 CACHE_DIR="$HOME/.cache/wallpaper"
 CURRENT="$CACHE_DIR/current"       # symlink to the active wallpaper (image or video)
-COLOR_SRC="$CACHE_DIR/color-src"   # image used for matugen / hyprlock / fastfetch-logo
+COLOR_SRC="$CACHE_DIR/color-src"   # image used for matugen / hyprlock
 VIDEO_FRAME="$CACHE_DIR/video-frame.jpg"
 MODE_FILE="$CACHE_DIR/mode"        # "dark" or "light"
 SCHEME_FILE="$CACHE_DIR/scheme"    # smart | vibrant | tonal-spot | expressive | monochrome
@@ -145,8 +145,8 @@ case "${1:-}" in
   "")
     # Visual picker (Quickshell); pressing again closes it. Fallback: wofi list
     if command -v qs >/dev/null; then
-      pkill -f "^(/usr/bin/)?qs -p $HOME/.config/quickshell/wallpicker\$" && exit 0
-      exec qs -p "$HOME/.config/quickshell/wallpicker"
+      # the island hosts it (opens at once); without the island, the wofi list below
+      qs -p "$HOME/.config/quickshell/island" ipc call popups toggle wallpicker >/dev/null 2>&1 && exit 0
     fi
     pick=$(list | xargs -rd '\n' -n1 basename | wofi --dmenu --prompt "Wallpaper" --insensitive) || exit 0
     img="$DIR/$pick" ;;

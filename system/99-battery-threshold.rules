@@ -1,0 +1,4 @@
+# ThinkPad charge limit: charging starts below 75% and stops at 80%, which keeps the
+# battery healthy when the laptop is mostly on the charger. Applied when BAT0 appears.
+# Full charge once (e.g. before a trip): echo 100 | sudo tee /sys/class/power_supply/BAT0/charge_control_end_threshold
+ACTION=="add|change", SUBSYSTEM=="power_supply", KERNEL=="BAT0", ATTR{charge_control_start_threshold}="75", ATTR{charge_control_end_threshold}="80"

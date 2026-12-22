@@ -19,18 +19,28 @@ case ${1:-} in
   art)
     playing || { echo "$blank"; exit 0; }
     url=$(playerctl metadata mpris:artUrl 2>/dev/null)
+    src=""
     case $url in
-      file://*) p=$(python3 -Ic 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1]))' "${url#file://}")
-                [[ -f $p ]] && echo "$p" || echo "$blank" ;;
+      file://*) src=$(python3 -Ic 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1]))' "${url#file://}")
+                [[ -f $src ]] || src="" ;;
       http*://*)
-        f="$cache/art-$(printf '%s' "$url" | md5sum | cut -c1-16).img"
-        if [[ ! -s $f ]]; then
+        src="$cache/art-$(printf '%s' "$url" | md5sum | cut -c1-16).img"
+        if [[ ! -s $src ]]; then
           find "$cache" -name 'art-*' -mmin +60 -delete 2>/dev/null
-          curl -fsL --max-time 4 -o "$f.tmp" "$url" && mv "$f.tmp" "$f" || rm -f "$f.tmp"
+          curl -fsL --max-time 4 -o "$src.tmp" "$url" && mv "$src.tmp" "$src" || rm -f "$src.tmp"
         fi
-        [[ -s $f ]] && echo "$f" || echo "$blank" ;;
-      *) echo "$blank" ;;
-    esac ;;
+        [[ -s $src ]] || src="" ;;
+    esac
+    [[ -n $src ]] || { echo "$blank"; exit 0; }
+    # Center-cropped square copy: hyprlock sizes an image by its shorter side, so a
+    # 16:9 video thumbnail would be wider than its slot and run under the title.
+    sq="$cache/art-sq-$(printf '%s %s' "$src" "$(stat -c %s "$src" 2>/dev/null)" | md5sum | cut -c1-16).png"
+    if [[ ! -s $sq ]]; then
+      find "$cache" -name 'art-sq-*' -mmin +60 -delete 2>/dev/null
+      ffmpeg -loglevel error -y -i "$src" -frames:v 1 \
+        -vf "crop='min(iw,ih)':'min(iw,ih)',scale=192:192" "$sq.tmp.png" && mv "$sq.tmp.png" "$sq" || rm -f "$sq.tmp.png"
+    fi
+    [[ -s $sq ]] && echo "$sq" || echo "$blank" ;;
   title)
     playing || exit 0
     playerctl metadata title 2>/dev/null | cut -c1-42 ;;

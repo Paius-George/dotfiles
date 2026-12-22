@@ -4,7 +4,7 @@
 //                 recording, little bars while music plays
 //   volume     -> icon + level bar (PipeWire), brightness -> same (backlight uevents)
 //   new track  -> drops down with cover, title and artist; hover to get the controls
-//   notification -> app icon + summary for a few seconds (dunst calls `notify` via IPC)
+//   notification -> app icon + summary for a few seconds (Notifs.qml, the notification daemon)
 // Click: calendar (or the music popup while something plays). Always running
 // (~70 MB); started by Hyprland, and while it runs osd-step doesn't start the OSD.
 // Also: a screenshot thumbnail card, no clock over fullscreen windows, automatic
@@ -20,6 +20,11 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import Quickshell.Widgets
+// so Quickshell scans popups/, musicpop/ and wallpicker/ and their files see each other (Popup,
+// Theme, Glass); qualified, because this folder has its own Theme and Glass
+import "popups" as PopupKit
+import "musicpop" as MusicKit
+import "wallpicker" as WallKit
 
 ShellRoot {
     id: root
@@ -59,9 +64,12 @@ ShellRoot {
     // ---- small toast: icon + text (battery saver on/off) ----
     property string toastIcon: ""
     property string toastText: ""
-    property color toastColor: theme.text
+    // text on the glass pill: Apple's label colors, the same in light and dark themes
+    readonly property color ink: "#f5f5f7"
+    readonly property color inkDim: Qt.rgba(0.92, 0.92, 0.96, 0.6)
+    property color toastColor: root.ink
     function toast(icon, text, color, ms) {
-        toastIcon = icon; toastText = text; toastColor = color ?? theme.text;
+        toastIcon = icon; toastText = text; toastColor = color ?? root.ink;
         flash("toast", ms ?? 1500);
     }
 
@@ -97,16 +105,16 @@ ShellRoot {
         }
     }
     // Do Not Disturb from 23:00 to 08:00, in fullscreen (focused monitor) and while sharing
-    // the screen. Only undone if it was turned on automatically ($XDG_RUNTIME_DIR/dnd.auto).
+    // the screen. Only undone if it was turned on automatically (Notifs.autoDnd).
     readonly property bool nightHours: now.getHours() >= 23 || now.getHours() < 8
     readonly property bool wantDnd: nightHours || casting || fsMonitors.includes(focusedMon)
     onWantDndChanged: dndApply.restart()
-    Timer { id: dndApply; interval: 3000; running: true; onTriggered: dndProc.running = true }  // debounced
-    Process {
-        id: dndProc
-        command: ["sh", "-c", root.wantDnd
-            ? 'm="${XDG_RUNTIME_DIR:-/tmp}/dnd.auto"; [ "$(dunstctl is-paused)" = false ] && dunstctl set-paused true && touch "$m"; ~/.local/bin/notifs signal'
-            : 'm="${XDG_RUNTIME_DIR:-/tmp}/dnd.auto"; [ -e "$m" ] && rm -f "$m" && dunstctl set-paused false; ~/.local/bin/notifs signal']
+    Timer {                                                  // debounced
+        id: dndApply; interval: 3000; running: true
+        onTriggered: {
+            if (root.wantDnd && !Notifs.dnd) { Notifs.dnd = true; Notifs.autoDnd = true; }
+            else if (!root.wantDnd && Notifs.autoDnd) { Notifs.autoDnd = false; Notifs.dnd = false; }
+        }
     }
 
     // ---- charger plugged/unplugged (UPower): battery saver follows it right away
@@ -177,7 +185,60 @@ ShellRoot {
     property bool deskOn: true                    // desktop clocks (DeskClock.qml)
     DeskClock { shown: root.deskOn }
 
-    // ---- notifications (from dunst via ~/.local/bin/notifs) ----
+    // ---- notifications: cards top right (NotifCards.qml) + a flash in the pill ----
+    NotifCards { screen: Quickshell.screens[0] ?? null }
+    Connections {
+        target: Notifs
+        function onArrived(n) {
+            if (root.wantDnd || Notifs.dnd) return;   // quiet hours / fullscreen / sharing / DND
+            root.nApp = n.appName; root.nText = n.summary || n.body;
+            root.nIcon = Notifs.imageOf(n) || Notifs.iconOf(n); root.nGlyph = "notifications";
+            root.flash("notif", 3200);
+        }
+    }
+
+    // ---- popups (popups/NAME.qml, musicpop/, wallpicker/), toggled by ~/.local/bin/popup,
+    // musicpop and wallpaper over IPC, or by a click on the pill ----
+    // Each one is created when it is opened and destroyed after its close animation:
+    // it opens at once (this process is already running, no Quickshell start-up per
+    // popup) and holds no memory while closed. Opening one closes the others.
+    Variants {
+        id: popups
+        model: ["calendar", "capture", "clipboard", "control", "emoji", "keybinds",
+                "launcher", "notepad", "notifications", "overview", "power", "windows", "musicpop", "wallpicker"]
+        Scope {
+            id: slot
+            required property string modelData
+            property bool open: false
+            LazyLoader {
+                id: loader
+                active: slot.open
+                source: Qt.resolvedUrl(slot.modelData === "musicpop" ? "musicpop/musicpop.qml"
+                                     : slot.modelData === "wallpicker" ? "wallpicker/wallpicker.qml"
+                                     : "popups/" + slot.modelData + ".qml")
+            }
+            Connections {
+                target: loader.item
+                ignoreUnknownSignals: true
+                function onFinished() { slot.open = false; }
+            }
+            function close() { if (loader.item) loader.item.close(); else open = false; }
+        }
+    }
+    function togglePopup(name) {
+        for (const slot of popups.instances) {
+            if (slot.modelData === name) {
+                if (slot.open) slot.close(); else slot.open = true;
+            } else if (slot.open) slot.close();
+        }
+    }
+    IpcHandler {
+        target: "popups"
+        function toggle(name: string): void { root.togglePopup(name); }
+        function close(): void { for (const slot of popups.instances) if (slot.open) slot.close(); }
+    }
+
+    // ---- notifications (the flash in the pill; see Notifs.qml) ----
     property string nApp: ""
     property string nText: ""
     property string nIcon: ""
@@ -206,10 +267,10 @@ ShellRoot {
         target: "island"
         function notify(app: string, summary: string, icon: string): void {
             if (root.wantDnd) return;             // quiet hours / fullscreen / sharing
-            root.nApp = app; root.nText = summary; root.nIcon = icon.startsWith("/") ? icon : ""; root.nGlyph = "notifications";
+            root.nApp = app; root.nText = summary; root.nIcon = icon.startsWith("/") ? "file://" + icon : ""; root.nGlyph = "notifications";
             root.flash("notif", 3200);
         }
-        function toast(icon: string, text: string): void { root.toast(icon, text, theme.text, 1800); }
+        function toast(icon: string, text: string): void { root.toast(icon, text, root.ink, 1800); }
         function shot(path: string, w: int, h: int): void {
             root.shotPath = path; root.shotSize = Qt.size(Math.max(1, w), Math.max(1, h));
             root.flash("shot", 4500);
@@ -243,8 +304,9 @@ ShellRoot {
                 anchors.fill: pill
                 opacity: pill.opacity
                 radius: pill.radius
-                blur: 18
-                color: Qt.alpha(theme.shadow, root.mode === "idle" ? 0 : 0.45)
+                blur: 24
+                offset: Qt.vector2d(0, 6)
+                color: Qt.rgba(0, 0, 0, root.mode === "idle" ? 0 : 0.3)
                 Behavior on color { ColorAnimation { duration: 260; easing.type: Easing.OutCubic } }
             }
 
@@ -264,21 +326,27 @@ ShellRoot {
                 width: target.width
                 height: target.height
                 radius: Math.min(height / 2, 22)
-                color: Qt.alpha(theme.surface, root.mode === "idle" ? 0.0 : 0.96)
-                border.width: root.mode === "idle" ? 0 : 1
-                border.color: Qt.alpha(theme.outline, 0.6)
+                // liquid glass like the popups (Glass.qml; Hyprland blurs behind the "island"
+                // layer); when idle only the clock is left, on the bar
+                color: "transparent"
                 clip: true
+                Glass {
+                    anchors.fill: parent
+                    radius: pill.radius
+                    veil: 0.34          // a bit darker than the popups: small text over any wallpaper
+                    opacity: root.mode === "idle" ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                }
                 // spring: keeps its velocity when the target changes mid-morph (no jumps)
-                Behavior on width { SpringAnimation { spring: 4.2; damping: 0.38; epsilon: 0.3 } }
-                Behavior on height { SpringAnimation { spring: 4.2; damping: 0.42; epsilon: 0.3 } }
-                Behavior on color { ColorAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on width { SpringAnimation { spring: 5.5; damping: 0.55; epsilon: 0.3 } }
+                Behavior on height { SpringAnimation { spring: 5.5; damping: 0.6; epsilon: 0.3 } }
 
                 // hover (also over the buttons inside): show the player while music plays
                 HoverHandler {
                     onHoveredChanged: {
                         root.hovered = hovered;
                         if (hovered && root.playing && root.mode === "idle") root.mode = "track";
-                        else if (!hovered && root.mode === "track") { back.interval = 600; back.restart(); }
+                        else if (!hovered && root.mode === "track") { back.interval = 120; back.restart(); }   // closes as soon as the pointer leaves
                         else if (!hovered && root.mode === "shot") { back.interval = 1500; back.restart(); }
                     }
                 }
@@ -290,9 +358,7 @@ ShellRoot {
                     property real acc: 0
                     onClicked: e => {
                         if (e.button === Qt.MiddleButton) { if (root.player) root.player.togglePlaying(); return; }
-                        Quickshell.execDetached(root.playing
-                            ? [root.home + "/.local/bin/musicpop"]
-                            : [root.home + "/.local/bin/popup", "calendar"]);
+                        root.togglePopup(root.playing ? "musicpop" : "calendar");
                     }
                     onWheel: w => {
                         acc += w.angleDelta.y !== 0 ? w.angleDelta.y : w.angleDelta.x;
@@ -309,70 +375,85 @@ ShellRoot {
                     }
                 }
 
-                // ---- idle: (rec) (eq) HH:MM · Thu 17 ----
-                Row {
+                // ---- idle: Thu 17 Dec  HH:MM, centered on the screen; the recording and
+                // music indicators sit to the left of it without pushing it off-center ----
+                Item {
                     id: idleRow
-                    anchors.centerIn: parent
-                    spacing: 8
+                    anchors.fill: parent
+                    // room on both sides for the indicators, so the clock stays in the middle
+                    implicitWidth: clockRow.implicitWidth
+                        + (indicators.implicitWidth > 0 ? 2 * (indicators.implicitWidth + 8) : 0)
                     opacity: root.mode === "idle" ? 1 : 0
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                     Row {
-                        visible: root.recording
-                        spacing: 5
+                        id: indicators
+                        anchors.right: clockRow.left
+                        anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        Rectangle {
-                            width: 8; height: 8; radius: 4
+                        spacing: 8
+                        Row {
+                            visible: root.recording
+                            spacing: 5
                             anchors.verticalCenter: parent.verticalCenter
-                            color: theme.error
-                            SequentialAnimation on opacity {
-                                running: root.recording; loops: Animation.Infinite
-                                NumberAnimation { to: 0.3; duration: 700 }
-                                NumberAnimation { to: 1; duration: 700 }
+                            Rectangle {
+                                width: 8; height: 8; radius: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: theme.error
+                                SequentialAnimation on opacity {
+                                    running: root.recording; loops: Animation.Infinite
+                                    NumberAnimation { to: 0.3; duration: 700 }
+                                    NumberAnimation { to: 1; duration: 700 }
+                                }
+                            }
+                            Text {
+                                text: root.recTime()
+                                color: theme.error
+                                font { family: "Inter"; pixelSize: 13; bold: true; features: { "tnum": 1 } }
                             }
                         }
-                        Text {
-                            text: root.recTime()
-                            color: theme.error
-                            font { family: "Inter"; pixelSize: 13; bold: true; features: { "tnum": 1 } }
-                        }
-                    }
-                    // tiny equalizer while music plays
-                    Row {
-                        visible: root.playing
-                        spacing: 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        Repeater {
-                            model: 3
-                            Rectangle {
-                                required property int index
-                                width: 3; radius: 1.5
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: theme.primary
-                                height: 6
-                                SequentialAnimation on height {
-                                    running: root.playing; loops: Animation.Infinite
-                                    NumberAnimation { to: 12 - index * 2; duration: 260 + index * 90; easing.type: Easing.InOutSine }
-                                    NumberAnimation { to: 4 + index; duration: 300 + index * 70; easing.type: Easing.InOutSine }
+                        // tiny equalizer while music plays
+                        Row {
+                            visible: root.playing
+                            spacing: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            Repeater {
+                                model: 3
+                                Rectangle {
+                                    required property int index
+                                    width: 3; radius: 1.5
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: theme.primary
+                                    height: 6
+                                    SequentialAnimation on height {
+                                        running: root.playing; loops: Animation.Infinite
+                                        NumberAnimation { to: 12 - index * 2; duration: 260 + index * 90; easing.type: Easing.InOutSine }
+                                        NumberAnimation { to: 4 + index; duration: 300 + index * 70; easing.type: Easing.InOutSine }
+                                    }
                                 }
                             }
                         }
                     }
-                    Text {
-                        text: Qt.formatTime(root.now, "HH:mm")
-                        color: theme.text
-                        font { family: "Inter"; pixelSize: 14; weight: Font.DemiBold; features: { "tnum": 1 } }
-                    }
-                    Text {
-                        text: "|"
-                        color: Qt.alpha(theme.text, 0.3)
-                        font { family: "Inter"; pixelSize: 13 }
-                    }
-                    Text {
-                        text: Qt.formatDate(root.now, "d dddd")
-                        color: Qt.alpha(theme.text, 0.55)
-                        font { family: "Inter"; pixelSize: 13; italic: true }
+
+                    Row {
+                        id: clockRow
+                        anchors.centerIn: parent
+                        spacing: 8
+                        // macOS menu bar order: dimmed date, then the time
+                        Text {
+                            text: Qt.formatDate(root.now, "ddd d MMM")
+                            color: Qt.alpha(theme.text, 0.6)
+                            // a soft shadow, like the bar's text, readable on any wallpaper
+                            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                            font { family: "Inter"; pixelSize: 13; weight: Font.Medium }
+                        }
+                        Text {
+                            text: Qt.formatTime(root.now, "HH:mm")
+                            color: theme.text
+                            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35)
+                            font { family: "Inter"; pixelSize: 14; weight: Font.DemiBold; features: { "tnum": 1 } }
+                        }
                     }
                 }
 
@@ -393,11 +474,11 @@ ShellRoot {
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 190; height: 6; radius: 3
-                        color: theme.containerHigh
+                        color: Qt.rgba(1, 1, 1, 0.14)
                         Rectangle {
                             height: parent.height; radius: 3
                             width: parent.width * Math.min(1, root.level)
-                            color: root.muted && root.levelKind === "volume" ? theme.subtext : theme.primary
+                            color: root.muted && root.levelKind === "volume" ? root.inkDim : theme.primary
                             Behavior on width { SmoothedAnimation { velocity: 1200 } }
                         }
                     }
@@ -405,7 +486,7 @@ ShellRoot {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 30
                         text: Math.round(root.level * 100)
-                        color: theme.text
+                        color: root.ink
                         font { family: "Inter"; pixelSize: 12; bold: true; features: { "tnum": 1 } }
                     }
                 }
@@ -420,7 +501,7 @@ ShellRoot {
                         id: coverBox
                         width: 56; height: 56; radius: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        color: theme.containerHigh
+                        color: Qt.rgba(1, 1, 1, 0.14)
                         clip: true
                         Image {
                             anchors.fill: parent
@@ -437,14 +518,14 @@ ShellRoot {
                             width: parent.width
                             text: root.player?.trackTitle ?? ""
                             elide: Text.ElideRight
-                            color: theme.text
+                            color: root.ink
                             font { family: "Inter"; pixelSize: 14; bold: true }
                         }
                         Text {
                             width: parent.width
                             text: root.player?.trackArtist ?? ""
                             elide: Text.ElideRight
-                            color: theme.subtext
+                            color: root.inkDim
                             font { family: "Inter"; pixelSize: 12 }
                         }
                     }
@@ -462,11 +543,11 @@ ShellRoot {
                                 id: cbtn
                                 required property var modelData
                                 width: 30; height: 30; radius: 15
-                                color: cm.containsMouse ? theme.containerHigh : "transparent"
+                                color: cm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     text: cbtn.modelData.icon
-                                    color: theme.text
+                                    color: root.ink
                                     font { family: "Material Symbols Rounded"; pixelSize: 20 }
                                 }
                                 MouseArea {
@@ -503,7 +584,7 @@ ShellRoot {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.toastText
-                        color: theme.text
+                        color: root.ink
                         font { family: "Inter"; pixelSize: 13; weight: Font.DemiBold }
                     }
                 }
@@ -519,7 +600,7 @@ ShellRoot {
                         x: 8; y: 8
                         width: root.shotThumb.width; height: root.shotThumb.height
                         radius: 12
-                        color: theme.containerHigh
+                        color: Qt.rgba(1, 1, 1, 0.14)
                         Image {
                             anchors.fill: parent
                             source: root.shotPath !== "" ? "file://" + root.shotPath : ""
@@ -534,7 +615,7 @@ ShellRoot {
                     Text {
                         anchors { horizontalCenter: parent.horizontalCenter; top: shotBox.bottom; topMargin: 6 }
                         text: "Click to edit · drag to share"
-                        color: theme.subtext
+                        color: root.inkDim
                         font { family: "Inter"; pixelSize: 11 }
                     }
                     Item {
@@ -573,7 +654,7 @@ ShellRoot {
                         Image {
                             anchors.fill: parent
                             visible: root.nIcon !== ""
-                            source: root.nIcon !== "" ? "file://" + root.nIcon : ""
+                            source: root.nIcon
                             sourceSize: Qt.size(68, 68)
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
@@ -596,14 +677,14 @@ ShellRoot {
                         width: parent.width - 46
                         Text {
                             text: root.nApp
-                            color: theme.subtext
+                            color: root.inkDim
                             font { family: "Inter"; pixelSize: 11; bold: true }
                         }
                         Text {
                             width: parent.width
                             text: root.nText
                             elide: Text.ElideRight
-                            color: theme.text
+                            color: root.ink
                             font { family: "Inter"; pixelSize: 13; weight: Font.DemiBold }
                         }
                     }

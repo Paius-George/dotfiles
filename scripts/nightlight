@@ -67,9 +67,9 @@ case "${1:-toggle}" in
     if [[ $want == on ]]; then on 40; else off 40; fi ;;
   status)
     if running; then
-      echo '{"text":"󰖔","class":"on","tooltip":"Night light: on ('"$TEMP"'K, automatic from sunset to sunrise)"}'
+      echo '{"text":"<span font_family=\"Material Symbols Rounded\" size=\"large\" rise=\"-2pt\">bedtime</span>","class":"on","tooltip":"Night light: on ('"$TEMP"'K, automatic from sunset to sunrise)"}'
     else
-      echo '{"text":"󰖙","class":"off","tooltip":"Night light: off (automatic from sunset to sunrise)"}'
+      echo '{"text":"<span font_family=\"Material Symbols Rounded\" size=\"large\" rise=\"-2pt\">light_mode</span>","class":"off","tooltip":"Night light: off (automatic from sunset to sunrise)"}'
     fi
     exit 0 ;;
   *) echo "usage: nightlight [toggle|on|off|auto|status]" >&2; exit 1 ;;

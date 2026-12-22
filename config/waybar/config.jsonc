@@ -7,19 +7,16 @@
   "spacing": 0,
   "height": 0,
 
-  "modules-left": ["custom/arch", "custom/separator", "hyprland/workspaces"],
+  "modules-left": ["custom/arch", "hyprland/workspaces"],
   // the clock lives in the dynamic island (~/.config/quickshell/island), drawn over the bar
   "modules-center": [],
   "modules-right": [
     "custom/recording",
-    "mpris",
     "group/system",
     "pulseaudio",
     "network",
     "battery",
-    "custom/separator2",
-    "custom/notifications",
-    "custom/power"
+    "custom/notifications"
   ],
 
   // Less clutter: the system icons hide behind a chevron and slide out on hover
@@ -41,11 +38,10 @@
       "custom/nightlight",
       "power-profiles-daemon",
       "memory",
-      "cpu",
-      "custom/separator"
+      "cpu"
     ]
   },
-  "custom/drawer": { "format": "󰅁", "tooltip": false },
+  "custom/drawer": { "format": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>chevron_left</span>", "tooltip": false },
 
   // Red "REC" while ~/.local/bin/record runs; hidden otherwise. No polling: signal 9.
   "custom/recording": {
@@ -55,14 +51,9 @@
     "on-click": "~/.local/bin/record stop"
   },
 
-  "custom/power": {
-    "format": "⏻",
-    "tooltip-format": "Power menu (SUPER + X)",
-    "on-click": "~/.local/bin/popup power"
-  },
 
   "custom/arch": {
-    "format": "",
+    "format": "",
     "on-click": "~/.local/bin/popup launcher",
     "on-click-right": "~/.local/bin/popup control",
     "tooltip-format": "Apps (SUPER + D)\nRight click: Control Center (SUPER + A)"
@@ -72,12 +63,12 @@
     "disable-scroll": true,
     "all-outputs": true,
     "cursor": true,
-    // kanji + a Nerd Font glyph per open window (first matching rule wins)
-    "format": "{icon}{windows}",
+    // kanji + a glyph per open window (first matching rule wins); all glyphs come from
+    // the same set (Nerd Font "md", U+F0000+) so they are the same size
     "format-window-separator": " ",
     "window-rewrite-default": " 󰣆",
     "window-rewrite": {
-      "class<kitty>": " ",
+      "class<kitty>": " 󰆍",
       "class<tui-float>": " 󰞷",
       "class<zen|zen-browser|librewolf|chromium|google-chrome>": " 󰈹",
       "class<thunar|Thunar>": " 󰉋",
@@ -90,6 +81,7 @@
       "class<.*[Dd]iscord.*|vesktop>": " 󰙯",
       "class<.*[Ss]potify.*>": " 󰓇"
     },
+    "format": "{icon}{windows}",
     "format-icons": {
       "1": "一", "2": "二", "3": "三", "4": "四", "5": "五",
       "6": "六", "7": "七", "8": "八", "9": "九", "10": "十"
@@ -97,50 +89,28 @@
     "persistent-workspaces": { "1": [], "2": [], "3": [], "4": [], "5": [], "6": [], "7": [], "8": [], "9": [], "10": [] }
   },
 
-  "custom/separator": { "format": "|", "tooltip": false },
-
-  // original theme: a script ran every 2s (~5% CPU); now a static separator
-  "custom/separator2": { "format": "|", "tooltip": false },
-
-  "clock": {
-    // dimmed date via alpha, so it follows the theme colors (no fixed hex)
-    "format": "{0:%H:%M} <span alpha='45%'>| <i>{0:%d %A}</i></span>",
-    "on-click": "~/.local/bin/popup calendar",
-    "tooltip-format": "Click: calendar"
-  },
-
-  "mpris": {
-    "format": " {dynamic}",
-    "format-paused": "{status_icon} {dynamic}",
-    "interval": 5,
-    "dynamic-order": ["artist", "position", "length"],
-    "dynamic-importance-order": ["position", "length", "artist"],
-    "tooltip-format": "{player} ({status}):\n{artist} - {title}",
-    "status-icons": { "paused": "󰝛" },
-    "ignored-players": [],   // show music from browsers too (Zen)
-    "on-click": "~/.local/bin/musicpop"
-  },
 
   "idle_inhibitor": {
     "format": "{icon}",
     "tooltip-format-activated": "Stay Awake: ON",
     "tooltip-format-deactivated": "Stay Awake: OFF",
-    "format-icons": { "activated": "󰛨", "deactivated": "󰛩" }
+    "format-icons": { "activated": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>coffee</span>", "deactivated": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>coffee</span>" }
   },
 
   "custom/updatespacman": {
     "format": "{}{icon}",
     "return-type": "json",
-    "format-icons": { "has-updates": "󰏖", "updated": "" },
+    "format-icons": { "has-updates": " <span font_family='Material Symbols Rounded' size='large' rise='-2pt'>download</span>", "updated": "" },
     "exec-if": "command -v waybar-module-pacman-updates",
-    "exec": "waybar-module-pacman-updates --no-zero-output",
+    // checks the local database every minute and the mirrors every 30 min (default: every 5 s)
+    "exec": "waybar-module-pacman-updates --no-zero-output --interval-seconds 60 --network-interval-seconds 1800",
     "on-click": "uwsm app -- kitty --class=tui-float -e yay"
   },
 
   "bluetooth": {
-    "format": "",
-    "format-disabled": "󰂲",
-    "format-connected": "󰂱",
+    "format": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>bluetooth</span>",
+    "format-disabled": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>bluetooth_disabled</span>",
+    "format-connected": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>bluetooth_connected</span>",
     "tooltip-format": "Devices connected: {num_connections}",
     "on-click": "uwsm app -- kitty --class=tui-float -e bluetui"
   },
@@ -149,19 +119,19 @@
     "device": "intel_backlight",
     "format": "{icon}",
     "tooltip-format": "{percent}%",
-    "format-icons": ["󰃞", "󰃝", "󰃟", "󰃠"],
+    "format-icons": ["<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>brightness_low</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>brightness_medium</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>brightness_high</span>"],
     "scroll-step": 1,
     "min-length": 2
   },
 
   // Blue light filter toggle (~/.local/bin/nightlight). No polling: refreshed via signal 8.
-  // Bell: notification count / do-not-disturb. No polling: dunst and the panel send signal 10.
+  // Bell: notification count / do-not-disturb. No polling: the island (Notifs.qml) sends signal 10.
   "custom/notifications": {
     "exec": "~/.local/bin/notifs status",
     "return-type": "json",
     "signal": 10,
     "on-click": "~/.local/bin/popup notifications",
-    "on-click-right": "dunstctl set-paused toggle; ~/.local/bin/notifs signal"
+    "on-click-right": "qs -p ~/.config/quickshell/island ipc call notifs toggleDnd"
   },
 
   "custom/nightlight": {
@@ -175,13 +145,13 @@
     "format": "{icon}",
     "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
     "tooltip": true,
-    "format-icons": { "performance": "", "balanced": "", "power-saver": "" }
+    "format-icons": { "performance": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>bolt</span>", "balanced": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>balance</span>", "power-saver": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>eco</span>" }
   },
 
   "pulseaudio": {
     "format": "{icon}",
-    "format-muted": "",
-    "format-icons": { "default": ["", "", ""] },
+    "format-muted": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>volume_off</span>",
+    "format-icons": { "default": ["<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>volume_mute</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>volume_down</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>volume_up</span>"] },
     "tooltip-format": "Playing at {volume}%",
     "scroll-step": 5,
     "on-click": "uwsm app -- kitty --class=tui-float -e wiremix",
@@ -189,42 +159,44 @@
   },
 
   "network": {
-    "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
-    "format": "{icon} {essid}",
-    "format-wifi": "{icon} {essid}",
-    "format-ethernet": "󰈀",
-    "format-disconnected": "󰤮",
-    "tooltip-format-wifi": "{essid} ({frequency} GHz)\n⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
+    // icon only, the network name is in the tooltip
+    "format-icons": ["<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>signal_wifi_0_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>network_wifi_1_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>network_wifi_2_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>network_wifi_3_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>signal_wifi_4_bar</span>"],
+    "format": "{icon}",
+    "format-wifi": "{icon}",
+    "format-ethernet": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>lan</span>",
+    "format-disconnected": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>signal_wifi_off</span>",
+    "tooltip-format-wifi": "{essid} ({frequency} GHz, {signalStrength}%)\n⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
     "tooltip-format-ethernet": "⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
     "tooltip-format-disconnected": "Disconnected",
-    "interval": 5,
+    "interval": 30,   // Wi-Fi changes arrive as events; the interval only refreshes signal and speed
     "on-click": "uwsm app -- kitty --class=tui-float -e nmtui"
   },
 
+  // memory and cpu sit in the hidden drawer: slow intervals, every update redraws the whole bar
   "memory": {
-    "interval": 5,
-    "format": " {used:0.1f}G",
+    "interval": 20,
+    "format": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>memory_alt</span> {used:0.1f}G",
     "tooltip-format": "{used}GiB used of {total}GiB",
     "on-click": "uwsm app -- kitty --class=tui-float -e btop"
   },
 
   "cpu": {
-    "interval": 10,
-    "format": " {usage:02}%",
+    "interval": 20,
+    "format": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>speed</span> {usage:02}%",
     "on-click": "uwsm app -- kitty --class=tui-float -e btop"
   },
 
   "battery": {
     "format": "{icon} {capacity}%",
-    "format-plugged": " {capacity}%",
-    "format-full": "󰂅 {capacity}%",
+    "format-plugged": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>power</span> {capacity}%",
+    "format-full": "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_full</span> {capacity}%",
     "format-icons": {
-      "charging": ["󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"],
-      "default":  ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
+      "charging": ["<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_charging_20</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_charging_30</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_charging_50</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_charging_60</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_charging_80</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_charging_90</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_charging_full</span>"],
+      "default":  ["<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_0_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_1_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_2_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_3_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_4_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_5_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_6_bar</span>", "<span font_family='Material Symbols Rounded' size='large' rise='-2pt'>battery_full</span>"]
     },
     "tooltip-format-discharging": "{timeTo}",
     "tooltip-format-charging": "{timeTo}",
-    "interval": 15,
+    "interval": 60,   // plugging in / out arrives as an event right away
     "states": { "warning": 20, "critical": 10 }
   },
 

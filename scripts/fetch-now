@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# fetch-now - the "now" line of fastfetch: the song that is playing (— when nothing plays)
+max=17   # columns, so two terminals side by side don't wrap
+if [[ $(playerctl status 2>/dev/null) == Playing ]]; then
+  t=$(playerctl metadata --format '{{title}}' 2>/dev/null)
+  (( ${#t} > max )) && t="${t:0:max-1}…"
+  echo "$t"
+else
+  echo "—"
+fi

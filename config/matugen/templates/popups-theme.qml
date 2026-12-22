@@ -3,8 +3,9 @@
 import QtQuick
 QtObject {
     readonly property color surface:       "{{colors.surface.default.hex}}"
-    readonly property color container:     "{{colors.surface_container.default.hex}}"
-    readonly property color containerHigh: "{{colors.surface_container_highest.default.hex}}"
+    // liquid glass: tiles and rows are white tints over the blurred panel (#AARRGGBB)
+    readonly property color container:     "#1affffff"
+    readonly property color containerHigh: "#2effffff"
     readonly property color primary:       "{{colors.primary.default.hex}}"
     readonly property color primaryText:   "{{colors.on_primary.default.hex}}"
     readonly property color tertiary:      "{{colors.tertiary.default.hex}}"
@@ -12,6 +13,6 @@ QtObject {
     readonly property color errorText:     "{{colors.on_error.default.hex}}"
     readonly property color text:          "{{colors.on_surface.default.hex}}"
     readonly property color subtext:       "{{colors.on_surface_variant.default.hex}}"
-    readonly property color outline:       "{{colors.outline_variant.default.hex}}"
+    readonly property color outline:       "#33ffffff"
     readonly property color shadow:        "{{colors.shadow.default.hex}}"
 }

@@ -10,7 +10,7 @@
 #      (files already there are moved to ~/.dotfiles-backup/<date>/)
 #   4. rembg for the depth clock, a first color theme, GTK defaults
 #   5. user services (Waybar, hypridle, polkit agent, battery and night light timers)
-#   6. system: zram, sysctl, NetworkManager / Bluetooth / power profiles, Plymouth boot,
+#   6. system: zram, sysctl, no sleep on idle or lid close, NetworkManager / Bluetooth / power profiles, Plymouth boot,
 #      GRUB without menu, autologin on tty1 (Hyprland then starts locked via hyprlock)
 # Reboot when it's done. Safe to run again: every step skips what is already in place.
 #
@@ -103,7 +103,7 @@ if ! command -v yay >/dev/null; then
 fi
 mapfile -t aur < <(grep -vE '^\s*(#|$)|^yay(-bin)?(-debug)?$' "$REPO/packages/aur.txt")
 if (( ${#aur[@]} )); then
-  yay -S --needed --noconfirm --answerclean None --answerdiff None --removemake "${aur[@]}" \
+  yay -S --needed --noconfirm --answerclean None --answerdiff None --removemake --cleanafter "${aur[@]}" \
     || warn "some AUR packages failed; run again later: yay -S ${aur[*]}"
 fi
 
@@ -158,6 +158,8 @@ if systemctl --user daemon-reload 2>/dev/null; then
     pipewire-pulse.socket wireplumber.service 2>&1 | grep -v '^Created symlink' || true
   systemctl --user enable --now battery-watch.timer nightlight-auto.timer 2>&1 | grep -v '^Created symlink' || true
   systemctl --user mask at-spi-dbus-bus.service >/dev/null 2>&1 || true
+  # the island is the notification daemon: dunst (if installed) must not grab the D-Bus name
+  systemctl --user mask dunst.service >/dev/null 2>&1 || true
   echo "  waybar, hypridle, polkit agent, pipewire, battery-watch and night light timers"
 else
   warn "no systemd user session; run this again after logging in"
@@ -169,9 +171,22 @@ printf '[zram0]\ncompression-algorithm = zstd\n' | sudo tee /etc/systemd/zram-ge
 sudo install -Dm644 "$REPO/system/99-zram.conf" /etc/sysctl.d/99-zram.conf
 sudo sysctl -q --system || true
 
+step "No sleep: the laptop stays on until you shut it down (lid ignored)"
+sudo install -Dm644 "$REPO/system/logind-no-suspend.conf" /etc/systemd/logind.conf.d/no-suspend.conf
+sudo systemctl kill -s HUP systemd-logind
+
+step "Battery charge limit (75-80%) and package cache cleanup"
+sudo install -Dm644 "$REPO/system/99-battery-threshold.rules" /etc/udev/rules.d/99-battery-threshold.rules
+sudo udevadm trigger --subsystem-match=power_supply --action=change || true
+sudo install -Dm644 "$REPO/system/paccache-keep.conf" /etc/systemd/system/paccache.service.d/keep.conf
+sudo systemctl daemon-reload
+
 step "System services"
+# Docker starts on the first `docker` command (socket), not at every boot;
+# NetworkManager-wait-online only delays the boot on a laptop
+sudo systemctl disable docker.service NetworkManager-wait-online.service >/dev/null 2>&1 || true
 for unit in NetworkManager.service bluetooth.service power-profiles-daemon.service \
-            systemd-timesyncd.service fstrim.timer paccache.timer; do
+            systemd-timesyncd.service fstrim.timer paccache.timer docker.socket; do
   systemctl cat "$unit" >/dev/null 2>&1 && sudo systemctl enable --now "$unit" >/dev/null 2>&1 \
     && echo "  $unit" || warn "$unit not enabled"
 done
