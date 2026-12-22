@@ -276,7 +276,7 @@ hl.bind(mod .. " + I",         hl.dsp.exec_cmd(bin .. "popup notifications"))   
 hl.bind(mod .. " + apostrophe",hl.dsp.exec_cmd(bin .. "popup notepad"))           -- quick auto-saved notepad
 hl.bind(mod .. " + A",         hl.dsp.exec_cmd(bin .. "popup control"))           -- quick settings control center
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd(bin .. "popup clipboard"))         -- clipboard history
-hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/island ipc call island desk")) -- desktop clocks on/off
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/island ipc call island desk")) -- desktop clock: card / free / hidden
 hl.bind(mod .. " + period",    hl.dsp.exec_cmd(bin .. "popup emoji"))             -- emoji picker
 hl.bind(mod .. " + slash",     hl.dsp.exec_cmd(bin .. "popup keybinds"))          -- keybinds cheatsheet
 hl.bind(mod .. " + X",         hl.dsp.exec_cmd(bin .. "popup power"))             -- power menu

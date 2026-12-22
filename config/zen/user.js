@@ -38,7 +38,15 @@ user_pref("media.rdd-ffmpeg.enabled", true);
 user_pref("media.av1.enabled", true);
 
 // ------------------------------------------------------------
-// Wayland / Hyprland native integration & glass aesthetics
+// Look: gaps like Hyprland's, the link address in our own style (userChrome.css).
+// zen-theme-sync adds the start page (~/.config/zen/start.html) as the home page.
+// ------------------------------------------------------------
+user_pref("zen.theme.content-element-separation", 6);
+user_pref("zen.theme.styled-status-panel", true);
+user_pref("browser.startup.page", 1);
+
+// ------------------------------------------------------------
+// Wayland / Hyprland native integration
 // ------------------------------------------------------------
 user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
 user_pref("widget.use-xdg-desktop-portal.mime-handler", 1);

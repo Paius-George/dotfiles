@@ -4,8 +4,9 @@
 // Depth effect: when ~/.local/bin/depthclock has cut the wallpaper's subject out
 // (~/.cache/wallpaper/depth.json), a big clock is drawn on every screen *behind* the
 // subject: clock first, then the cut-out on top, aligned like awww's crop-to-fill.
-// Otherwise (videos, no clear subject) the small bottom-left clock is shown.
-// SUPER+SHIFT+C toggles them (`island desk`).
+// Otherwise (videos, no clear subject) the bottom-left block is shown: clock, month,
+// the day as a 24 h scale and how far the year is, like the browser's start page.
+// SUPER+SHIFT+C (`island desk`): on a matte card, straight on the wallpaper, hidden.
 
 import QtQuick
 import Quickshell
@@ -14,7 +15,22 @@ import Quickshell.Wayland
 
 Scope {
     id: root
-    property bool shown: true
+    // "card" (on a matte panel), "free" (straight on the wallpaper) or "off"; remembered
+    property string style: ["card", "free", "off"].includes(saved.text().trim()) ? saved.text().trim() : "card"
+    readonly property bool shown: style !== "off"
+    readonly property bool card: style !== "free"
+    readonly property color ink: card ? theme.text : theme.clockInk
+    FileView {
+        id: saved
+        path: Quickshell.env("HOME") + "/.cache/deskclock"
+        blockLoading: true
+        printErrors: false
+    }
+    function cycle(): void {
+        // the depth clock has no card
+        style = style === "off" ? "card" : style === "card" && !depthOn ? "free" : "off";
+        saved.setText(style + "\n");
+    }
 
     // fade in when the session starts instead of popping in
     property bool started: false
@@ -22,9 +38,27 @@ Scope {
 
     Theme { id: theme }
 
-    property string hours: Qt.formatDateTime(new Date(), "HH")
-    property string mins:  Qt.formatDateTime(new Date(), "mm")
-    property string dateStr: Qt.formatDateTime(new Date(), "dddd, dd MMMM")
+    property date now: new Date()     // moves once a minute
+    readonly property string hours: Qt.formatDateTime(now, "HH")
+    readonly property string mins:  Qt.formatDateTime(now, "mm")
+    readonly property string dateStr: Qt.formatDateTime(now, "dddd, dd MMMM")
+
+    // changes once a day, so the month and the year scale are not rebuilt every minute
+    readonly property string today: Qt.formatDateTime(now, "yyyy-MM-dd")
+    readonly property var month: {
+        const [y, m, d] = today.split("-").map(Number);
+        const blanks = (new Date(y, m - 1, 1).getDay() + 6) % 7;   // weeks start on Monday
+        const start = Date.UTC(y, 0, 1);
+        // ISO week: the one that holds this week's Thursday
+        const thu = new Date(Date.UTC(y, m - 1, d + 3 - (new Date(y, m - 1, d).getDay() + 6) % 7));
+        const week = Math.floor((thu - Date.UTC(thu.getUTCFullYear(), 0, 1)) / 6048e5) + 1;
+        return {
+            year: y, day: d, blanks: blanks, week: week,
+            cells: blanks + new Date(y, m, 0).getDate(),
+            yearDay: Math.round((Date.UTC(y, m - 1, d) - start) / 864e5) + 1,
+            yearDays: Math.round((Date.UTC(y + 1, 0, 1) - start) / 864e5)
+        };
+    }
     readonly property string mono: "JetBrainsMono Nerd Font"
 
     // ---- depth state from depthclock ----
@@ -41,14 +75,12 @@ Scope {
     }
 
     Timer {
-        interval: 15000
+        interval: 60000 - Date.now() % 60000 + 50     // right after the next full minute
         repeat: true
         running: true
         onTriggered: {
-            const now = new Date();
-            root.hours   = Qt.formatDateTime(now, "HH");
-            root.mins    = Qt.formatDateTime(now, "mm");
-            root.dateStr = Qt.formatDateTime(now, "dddd, dd MMMM");
+            root.now = new Date();
+            interval = 60000 - Date.now() % 60000 + 50;
         }
     }
 
@@ -56,8 +88,8 @@ Scope {
         visible: root.shown && ((!root.depthOn && root.started) || col.opacity > 0.01)
         anchors { left: true; bottom: true }
         margins { left: 36; bottom: 32 }
-        implicitWidth: col.implicitWidth + 16
-        implicitHeight: col.implicitHeight + 16
+        implicitWidth: col.implicitWidth + (root.card ? 56 : 16)
+        implicitHeight: col.implicitHeight + (root.card ? 48 : 16)
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Bottom
@@ -65,39 +97,78 @@ Scope {
         WlrLayershell.namespace: "deskclock"
         mask: Region {}   // 100% click-through
 
+        Rectangle {   // matte card, so the small text can be read on any picture
+            visible: root.card
+            anchors.fill: parent
+            opacity: col.opacity
+            color: theme.surface
+            radius: 5
+            border { width: 1; color: theme.outline }
+        }
         Column {
             id: col
             anchors.centerIn: parent
             opacity: root.depthOn || !root.started ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutQuad } }
-            spacing: 2
+            spacing: 14
 
-            Text {
-                text: root.dateStr.toUpperCase()
-                color: Qt.alpha(theme.clockInk, 0.9)
-                font { family: root.mono; pixelSize: 12; letterSpacing: 2.5 }
-            }
-            Text {
-                id: digits
-                text: root.hours + ":" + root.mins
-                color: theme.clockInk
-                font { family: root.mono; pixelSize: 118; weight: Font.Light; letterSpacing: -7 }
-                lineHeight: 0.92
-            }
-            // the day as a 24 h scale: one tick per half hour, the accent needle is now
-            Item {
-                id: dayScale
-                width: digits.implicitWidth - 12; height: 34
-                readonly property real pos: (Number(root.hours) + Number(root.mins) / 60) / 24
-                Repeater {
-                    model: 49
-                    Rectangle {
-                        required property int index
-                        x: Math.round(index * (dayScale.width - 1) / 48)
-                        width: 1; height: index % 12 === 0 ? 12 : 6
-                        color: Qt.alpha(theme.clockInk, index / 48 <= dayScale.pos ? 0.95 : 0.5)
+            Row {
+                id: head
+                spacing: 34
+                Column {
+                    anchors.bottom: parent.bottom
+                    spacing: 2
+                    DeskLabel { ink: root.ink; text: root.dateStr.toUpperCase() }
+                    Text {
+                        text: root.hours + ":" + root.mins
+                        color: root.ink
+                        font { family: root.mono; pixelSize: 118; weight: Font.Light; letterSpacing: -7 }
+                        lineHeight: 0.92
                     }
                 }
+                Rectangle { width: 1; height: parent.height - 8; anchors.bottom: parent.bottom; color: Qt.alpha(root.ink, 0.35) }
+                Column {
+                  spacing: 10
+                  DeskLabel { ink: root.ink; x: 9; text: "WEEK " + root.month.week }
+                  Grid {
+                    columns: 7
+                    Repeater {
+                        model: ["M", "T", "W", "T", "F", "S", "S"]
+                        Text {
+                            required property string modelData
+                            width: 28; height: 22
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            text: modelData
+                            color: Qt.alpha(root.ink, 0.65)
+                            font { family: root.mono; pixelSize: 11 }
+                        }
+                    }
+                    Repeater {
+                        model: root.month.cells
+                        Rectangle {
+                            id: cell
+                            required property int index
+                            readonly property int day: index - root.month.blanks + 1
+                            readonly property bool on: day === root.month.day
+                            width: 28; height: 22; radius: 3
+                            color: on ? theme.primary : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                visible: cell.day > 0
+                                text: cell.day
+                                color: cell.on ? theme.primaryText : Qt.alpha(root.ink, cell.index % 7 > 4 ? 0.65 : 0.95)
+                                font { family: root.mono; pixelSize: 12; weight: cell.on ? Font.Bold : Font.Normal }
+                            }
+                        }
+                    }
+                  }
+                }
+            }
+            // the day as a 24 h scale: one tick per half hour
+            Item {
+                id: dayScale
+                width: head.width; height: 30
+                DeskScale { ink: root.ink; accent: theme.primary; width: parent.width; pos: (root.now.getHours() + root.now.getMinutes() / 60) / 24 }
                 Repeater {
                     model: ["00", "06", "12", "18", "24"]
                     Text {
@@ -106,11 +177,21 @@ Scope {
                         x: index === 0 ? 0 : index === 4 ? dayScale.width - width : index * dayScale.width / 4 - width / 2
                         y: 17
                         text: modelData
-                        color: Qt.alpha(theme.clockInk, 0.8)
+                        color: Qt.alpha(root.ink, 0.8)
                         font { family: root.mono; pixelSize: 10 }
                     }
                 }
-                Rectangle { x: Math.round(dayScale.pos * dayScale.width) - 1; y: -5; width: 2; height: 20; color: theme.primary }
+            }
+            // the year, one tick per week
+            Row {
+                spacing: 18
+                DeskLabel { id: yearLabel; ink: root.ink; text: `${root.month.year}  ${root.month.yearDay}/${root.month.yearDays}` }
+                DeskScale { ink: root.ink; accent: theme.primary;
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: head.width - yearLabel.width - parent.spacing
+                    count: 53; major: 52
+                    pos: root.month.yearDay / root.month.yearDays
+                }
             }
         }
     }

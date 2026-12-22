@@ -80,6 +80,12 @@ input_path  = "~/.config/matugen/templates/zen-userContent.css"
 output_path = "~/.cache/matugen/zen-userContent.css"
 post_hook   = "~/.local/bin/zen-theme-sync || true"
 
+# Start page of the browser (its links: ~/.config/zen/start-links.js)
+[templates.zen-start]
+input_path  = "~/.config/matugen/templates/zen-start.html"
+output_path = "~/.config/zen/start.html"
+post_hook   = "~/.local/bin/zen-theme-sync || true"
+
 # Qt5 / Qt6 theming via qt5ct / qt6ct
 [templates.qt6ct]
 input_path  = "~/.config/matugen/templates/qtct-colors.conf"

@@ -157,10 +157,11 @@ else
 fi
 
 step "GTK defaults"
+"$HOME/.local/bin/grey-folders" || warn "grey folder icons not made"
 gs() { gsettings set org.gnome.desktop.interface "$1" "$2" 2>/dev/null || true; }
 gs color-scheme prefer-dark
 gs gtk-theme adw-gtk3-dark
-gs icon-theme Papirus-Dark
+gs icon-theme Papirus-Dark-Grey
 gs cursor-theme Bibata-Modern-Classic
 gs cursor-size 24
 gs font-name 'Inter 10'
@@ -195,6 +196,9 @@ sudo install -Dm644 "$REPO/system/99-battery-threshold.rules" /etc/udev/rules.d/
 sudo udevadm trigger --subsystem-match=power_supply --action=change || true
 sudo install -Dm644 "$REPO/system/paccache-keep.conf" /etc/systemd/system/paccache.service.d/keep.conf
 sudo systemctl daemon-reload
+
+step "Snapshots of the system before and after updates (btrfs)"
+sudo "$REPO/system/setup-snapshots.sh"
 
 step "System services"
 # Docker starts on the first `docker` command (socket), not at every boot;

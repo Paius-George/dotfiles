@@ -215,7 +215,7 @@ fn main() {
     let own = accent(&px, light);
     let is_neutral = if own.is_none() { "yes" } else { "no" };
     let accent = own.or_else(|| chosen(choice, light)).unwrap_or_else(|| neutral(light));
-    let clock = if px.is_empty() { "#f2f2f4" } else { ink(&px, (0.02, 0.26), (0.7, 0.97)) };
+    let clock = if px.is_empty() { "#f2f2f4" } else { ink(&px, (0.02, 0.46), (0.7, 0.97)) };
 
     let mut roles: Vec<(&str, &str)> = ROLES.iter().map(|&(name, d, l)| (name, if light { l } else { d })).collect();
     let on_container = if light { "#141416" } else { "#ececee" };

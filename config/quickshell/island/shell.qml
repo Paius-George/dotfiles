@@ -186,8 +186,7 @@ ShellRoot {
     }
 
     property bool hidden: false                   // focus mode
-    property bool deskOn: true                    // desktop clocks (DeskClock.qml)
-    DeskClock { shown: root.deskOn }
+    DeskClock { id: deskClock }
 
     // ---- notifications: cards top right (NotifCards.qml) + a flash in the pill ----
     NotifCards { screen: Quickshell.screens[0] ?? null }
@@ -285,8 +284,8 @@ ShellRoot {
         }
         // focus mode (~/.local/bin/focus): hide the pill without restarting the process
         function hide(on: bool): void { root.hidden = on; }
-        // SUPER+SHIFT+C: desktop clocks on/off
-        function desk(): void { root.deskOn = !root.deskOn; }
+        // SUPER+SHIFT+C: desktop clock on a card, straight on the wallpaper, hidden
+        function desk(): void { deskClock.cycle(); }
     }
 
     Variants {

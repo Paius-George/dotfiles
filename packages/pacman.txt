@@ -83,6 +83,8 @@ rust
 satty
 slurp
 smartmontools
+snap-pac
+snapper
 sof-firmware
 starship
 sudo

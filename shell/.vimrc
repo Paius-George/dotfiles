@@ -16,7 +16,16 @@ set sidescrolloff=8
 set nowrap
 set showcmd
 set laststatus=2
-set statusline=\ %f\ %m%r%=%y\ \ %l:%c\ \ %p%%\ 
+set noshowmode
+" mode on the accent, the rest in greys; other windows only show their file
+let s:modes = {'n': 'NOR', 'i': 'INS', 'v': 'VIS', 'V': 'V-L', "\<C-v>": 'V-B', 'R': 'REP', 'c': 'CMD', 's': 'SEL', 't': 'TER'}
+function! Statusline() abort
+  if g:statusline_winid != win_getid() | return ' %f %m' | endif
+  let m = get(s:modes, mode(), 'NOR')
+  return '%#StMode# ' . m . ' %* %f %m%r%=%#StDim#%{&filetype}   %l:%c   %p%% '
+endfunction
+set statusline=%!Statusline()
+set fillchars=vert:│,eob:\ 
 
 " Indentation
 set expandtab

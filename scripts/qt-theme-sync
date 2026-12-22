@@ -12,7 +12,7 @@ for qt in qt6ct qt5ct; do
 [Appearance]
 color_scheme_path=$scheme
 custom_palette=true
-icon_theme=Papirus-Dark
+icon_theme=Papirus-Dark-Grey
 standard_dialogs=xdgdesktopportal
 style=Fusion
 

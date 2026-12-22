@@ -35,12 +35,37 @@
   --link-external-color:           {{colors.tertiary.default.hex}};
   --tag-color:                     {{colors.primary.default.hex}};
   --tag-background:                {{colors.primary.default.hex}}1f;
-  --h1-color:                      {{colors.primary.default.hex}};
-  --h2-color:                      {{colors.tertiary.default.hex}};
+  --h1-color:                      {{colors.on_surface.default.hex}};
+  --h2-color:                      {{colors.on_surface.default.hex}};
+  --h3-color:                      {{colors.on_surface_variant.default.hex}};
+  --h1-weight: 600; --h2-weight: 600; --h3-weight: 600;
   --code-background:               {{colors.surface_container.default.hex}};
   --blockquote-border-color:       {{colors.primary.default.hex}};
+
+  --radius-s: 3px; --radius-m: 5px; --radius-l: 5px; --radius-xl: 5px;
+  --tab-radius-active: 5px;
+  --tab-outline-color:             {{colors.outline_variant.default.hex}};
+  --divider-color:                 {{colors.outline_variant.default.hex}};
+  --nav-item-background-active:    {{colors.surface_container_high.default.hex}};
+  --nav-item-background-hover:     {{colors.surface_container.default.hex}};
+  --nav-item-color-active:         {{colors.on_surface.default.hex}};
+  --shadow-s: none; --shadow-l: 0 0 0 1px {{colors.outline_variant.default.hex}};
 
   --font-interface-theme:          "Inter", sans-serif;
   --font-text-theme:               "Inter", sans-serif;
   --font-monospace-theme:          "JetBrainsMono Nerd Font", monospace;
 }
+
+/* the desktop's "instrument" look: accent marks, small mono labels, lines under titles */
+.nav-file-title.is-active, .nav-folder-title.is-active,
+.suggestion-item.is-selected, .menu-item.selected { box-shadow: inset 2px 0 0 {{colors.primary.default.hex}}; }
+.nav-folder-title { font-weight: 500; color: {{colors.on_surface.default.hex}}; }
+.workspace-tab-header.is-active { box-shadow: inset 0 -2px 0 {{colors.primary.default.hex}} !important; }
+.inline-title, .markdown-rendered h1, .HyperMD-header-1 { letter-spacing: -0.01em; }
+.markdown-rendered h2, .HyperMD-header-2 { border-bottom: 1px solid {{colors.outline_variant.default.hex}}; padding-bottom: 4px; }
+.status-bar, .metadata-property-key, .tree-item-flair, .nav-file-tag {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 11px;
+}
+.status-bar { border-radius: 0; border-color: {{colors.outline_variant.default.hex}}; }
+.workspace-ribbon, .workspace-split.mod-left-split { box-shadow: none; }

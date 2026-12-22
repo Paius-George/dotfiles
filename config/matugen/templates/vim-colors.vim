@@ -20,7 +20,7 @@ let s:ter     = '{{colors.tertiary.default.hex}}'
 let s:err     = '{{colors.error.default.hex}}'
 
 function! s:hi(group, fg, bg, ...) abort
-  exe 'hi ' . a:group . ' guifg=' . a:fg . ' guibg=' . a:bg . ' gui=' . (a:0 ? a:1 : 'NONE') . ' cterm=' . (a:0 ? a:1 : 'NONE')
+  exe 'hi ' . a:group . ' guifg=' . a:fg . ' guibg=' . a:bg . ' ctermfg=NONE ctermbg=NONE gui=' . (a:0 ? a:1 : 'NONE') . ' cterm=' . (a:0 ? a:1 : 'NONE')
 endfunction
 
 call s:hi('Normal',       s:fg,   s:bg)
@@ -31,14 +31,18 @@ call s:hi('CursorLineNr', s:pri,  'NONE', 'bold')
 call s:hi('CursorLine',   'NONE', s:bg1)
 call s:hi('SignColumn',   'NONE', 'NONE')
 call s:hi('VertSplit',    s:line, 'NONE')
-call s:hi('StatusLine',   s:onpri, s:pri, 'bold')
-call s:hi('StatusLineNC', s:fg2,  s:bg2)
+call s:hi('StatusLine',   s:fg,   s:bg2)
+call s:hi('StMode',       s:onpri, s:pri, 'bold')
+call s:hi('StDim',        s:fg2,  s:bg2)
+call s:hi('StatusLineNC', s:dim,  s:bg1)
 call s:hi('Visual',       'NONE', s:bg3)
 call s:hi('Search',       s:onpri, s:ter)
 call s:hi('IncSearch',    s:onpri, s:pri)
 call s:hi('MatchParen',   s:pri,  s:bg3, 'bold')
 call s:hi('Pmenu',        s:fg,   s:bg2)
-call s:hi('PmenuSel',     s:onpri, s:pri)
+call s:hi('PmenuSel',     s:pri,  s:bg3, 'bold')
+call s:hi('PmenuSbar',    'NONE', s:bg2)
+call s:hi('PmenuThumb',   'NONE', s:dim)
 call s:hi('Folded',       s:fg2,  s:bg1)
 call s:hi('ErrorMsg',     s:err,  'NONE', 'bold')
 call s:hi('WarningMsg',   s:ter,  'NONE')

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# zen-theme-sync - link matugen's Zen CSS and dotfiles user.js into Zen Browser's active profile.
+# zen-theme-sync - put matugen's Zen CSS and the dotfiles user.js into Zen Browser's active profile.
 set -euo pipefail
 
 ZEN_DIR="$HOME/.config/zen"
@@ -17,4 +17,12 @@ mkdir -p "$prof/chrome"
 [[ -f "$HOME/.cache/matugen/zen-userChrome.css" ]]  && ln -sf "$HOME/.cache/matugen/zen-userChrome.css"  "$prof/chrome/userChrome.css"
 [[ -f "$HOME/.cache/matugen/zen-userContent.css" ]] && ln -sf "$HOME/.cache/matugen/zen-userContent.css" "$prof/chrome/userContent.css"
 [[ -f "$HOME/.cache/matugen/zen-opacity.css" ]]     && ln -sf "$HOME/.cache/matugen/zen-opacity.css"     "$prof/chrome/opacity.css"
-[[ -f "$ZEN_DIR/user.js" ]]                         && ln -sf "$ZEN_DIR/user.js"                         "$prof/user.js"
+
+# user.js is a copy with the start page added: preferences cannot say "my home directory"
+if [[ -f $ZEN_DIR/user.js ]]; then
+  {
+    cat "$ZEN_DIR/user.js"
+    [[ -f $ZEN_DIR/start.html ]] && printf '\n// added by zen-theme-sync\nuser_pref("browser.startup.homepage", "file://%s");\n' "$ZEN_DIR/start.html"
+  } > "$prof/user.js.new"
+  mv -f "$prof/user.js.new" "$prof/user.js"
+fi
