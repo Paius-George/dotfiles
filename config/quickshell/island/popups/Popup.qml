@@ -56,10 +56,9 @@ PanelWindow {
     // Behaviors below are not active yet and the panel would jump open without any motion.
     FrameAnimation { running: !card.shown && !win.closing; onTriggered: card.shown = true }
 
-    // Every panel opens out of a line, like a drawer: "top" and "right" ones out of the
-    // bar's bottom edge, centered ones out of their middle. The
-    // frame grows, the content stays still and appears just after it. Nothing is scaled
-    // or blurred, so each frame is cheap.
+    // Every panel is a card of its own: "top" and "right" ones float just under the bar and
+    // unroll downwards, centered ones open out of their middle. The frame grows, the content
+    // stays still and appears just after it. Nothing is scaled or blurred, so each frame is cheap.
     readonly property int openMs: 170
     readonly property int closeMs: 110
 
@@ -77,15 +76,14 @@ PanelWindow {
         visible: reveal > 0
         width: card.width
         height: Math.max(1, Math.round(card.height * reveal))
-        x: side ? win.width - width - 6 : Math.round((win.width - width) / 2)
-        // on the bar's bottom line (6 px gap + 30 px bar)
-        y: win.place !== "center" ? 35 : Math.round((win.height - height) / 2)
+        x: side ? win.width - width - 8 : Math.round((win.width - width) / 2)
+        // 8 px gap + 30 px bar + 8 px gap
+        y: win.place !== "center" ? 46 : Math.round((win.height - height) / 2)
 
         Glass {
             anchors.fill: parent
             color: win.theme.surface; line: win.theme.outline
-            topLeftRadius: win.place === "center" ? 5 : 0
-            topRightRadius: topLeftRadius
+            radius: Math.min(win.theme.corner, height / 2)
         }
 
         Item {

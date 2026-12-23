@@ -1,5 +1,5 @@
 /* Floating matte bar. Greys only; the wallpaper accent marks the active workspace and
-   unread notifications. Panels open out of its bottom edge (island/popups/Popup.qml). */
+   unread notifications. Panels float just under it (island/popups/Popup.qml). */
 
 @import "colors.css";
 
@@ -21,26 +21,34 @@ window#waybar { background: transparent; }
   min-height: 28px;
   background-color: @background;
   border: 1px solid @line;
-  border-radius: 5px;
+  border-radius: 15px;
 }
 
-.modules-right { margin-right: 5px; }
+.modules-left { margin-left: 4px; }
+.modules-right { margin-right: 6px; }
 
-button { box-shadow: none; background: transparent; border-radius: 0; }
+/* The highlight is a round pill 3 px inside the bar, but the transparent border around it
+   still takes the pointer: the whole height of the bar stays clickable. */
+button, #custom-arch, #memory, #pulseaudio, #network, #battery, #custom-notifications {
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+}
+button { box-shadow: none; background-color: transparent; }
 
-#workspaces button { padding: 0 8px; }
+#workspaces button { padding: 0 7px; }
 #workspaces button label { color: @muted; font-size: 14px; }
 #workspaces button.empty label { color: alpha(@muted, 0.5); }
 #workspaces button:hover { background-color: @hover; }
-#workspaces button.active { box-shadow: inset 0 -2px @accent; }
-#workspaces button.active label { color: @foreground; }
-#workspaces button.urgent { box-shadow: inset 0 -2px @alert; }
+#workspaces button.active { background-color: @hover; }
+#workspaces button.active label { color: @accent; }
+#workspaces button.urgent label { color: @alert; }
 /* the page that is not shown has windows */
 #workspaces .more { color: @muted; padding: 0 6px; }
 #workspaces .more.urgent { color: @alert; }
 
-#custom-arch { font-size: 15px; padding: 0 11px 0 13px; }
-#memory, #pulseaudio, #network, #battery, #custom-notifications, #custom-recording { padding: 0 10px; }
+#custom-arch { font-size: 15px; padding: 0 9px; }
+#memory, #pulseaudio, #network, #battery, #custom-notifications, #custom-recording { padding: 0 8px; }
 #tray { padding: 0 8px; }
 
 #custom-arch:hover, #memory:hover, #pulseaudio:hover, #network:hover, #battery:hover,
@@ -50,5 +58,5 @@ button { box-shadow: none; background: transparent; border-radius: 0; }
 #custom-notifications.empty, #custom-notifications.paused { color: @muted; }
 #battery.warning:not(.charging), #battery.critical:not(.charging), #custom-recording { color: @alert; }
 
-tooltip { background: @background; border: 1px solid @line; border-radius: 5px; }
+tooltip { background: @background; border: 1px solid @line; border-radius: 10px; }
 tooltip label { font-size: 12px; padding: 2px 4px; }

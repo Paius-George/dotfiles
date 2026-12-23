@@ -8,8 +8,8 @@
   "exclusive": true,
   "reload_style_on_change": true,
   "spacing": 0,
-  // the same 6 px gap as the windows; 30 px tall (the island and the panels rely on it)
-  "margin-top": 6, "margin-left": 6, "margin-right": 6,
+  // the same 8 px gap as the windows; 30 px tall (the island and the panels rely on it)
+  "margin-top": 8, "margin-left": 8, "margin-right": 8,
 
   "modules-left": ["custom/arch", "cffi/workspaces"],
   "modules-right": ["custom/recording", "tray", "memory", "pulseaudio", "network", "battery", "custom/notifications"],

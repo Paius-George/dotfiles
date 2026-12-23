@@ -50,7 +50,6 @@ libvirt
 libvpl
 linux
 linux-firmware
-matugen
 mkinitcpio
 mpv
 nano

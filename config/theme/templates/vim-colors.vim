@@ -1,23 +1,23 @@
-" matugen colorscheme for Vim, generated from the wallpaper (edit the template in
-" ~/.config/matugen/templates/vim-colors.vim, not this file).
+" Colorscheme for Vim, generated from the wallpaper (edit the template in
+" ~/.config/theme/templates/vim-colors.vim, not this file).
 hi clear
 if exists('syntax_on') | syntax reset | endif
-let g:colors_name = 'matugen'
+let g:colors_name = 'wallpaper'
 set background={{mode}}
 
-let s:bg      = '{{colors.surface.default.hex}}'
-let s:bg1     = '{{colors.surface_container_low.default.hex}}'
-let s:bg2     = '{{colors.surface_container.default.hex}}'
-let s:bg3     = '{{colors.surface_container_high.default.hex}}'
-let s:fg      = '{{colors.on_surface.default.hex}}'
-let s:fg2     = '{{colors.on_surface_variant.default.hex}}'
-let s:dim     = '{{colors.outline.default.hex}}'
-let s:line    = '{{colors.outline_variant.default.hex}}'
-let s:pri     = '{{colors.primary.default.hex}}'
-let s:onpri   = '{{colors.on_primary.default.hex}}'
-let s:sec     = '{{colors.secondary.default.hex}}'
-let s:ter     = '{{colors.tertiary.default.hex}}'
-let s:err     = '{{colors.error.default.hex}}'
+let s:bg      = '{{surface}}'
+let s:bg1     = '{{surface_container_low}}'
+let s:bg2     = '{{surface_container}}'
+let s:bg3     = '{{surface_container_high}}'
+let s:fg      = '{{on_surface}}'
+let s:fg2     = '{{on_surface_variant}}'
+let s:dim     = '{{outline}}'
+let s:line    = '{{outline_variant}}'
+let s:pri     = '{{primary}}'
+let s:onpri   = '{{on_primary}}'
+let s:sec     = '{{secondary}}'
+let s:ter     = '{{tertiary}}'
+let s:err     = '{{error}}'
 
 function! s:hi(group, fg, bg, ...) abort
   exe 'hi ' . a:group . ' guifg=' . a:fg . ' guibg=' . a:bg . ' ctermfg=NONE ctermbg=NONE gui=' . (a:0 ? a:1 : 'NONE') . ' cterm=' . (a:0 ? a:1 : 'NONE')

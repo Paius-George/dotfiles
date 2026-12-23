@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# qt-theme-sync - ensure qt6ct and qt5ct configs point to matugen's generated color scheme
+# qt-theme-sync - ensure qt6ct and qt5ct configs point to the generated color scheme
 set -euo pipefail
 
 for qt in qt6ct qt5ct; do
   dir="$HOME/.config/$qt"
   conf="$dir/$qt.conf"
-  scheme="$dir/colors/matugen.conf"
+  scheme="$dir/colors/wallpaper.conf"
   mkdir -p "$dir/colors"
   [[ -f $scheme ]] || continue
   cat > "$conf" <<EOF

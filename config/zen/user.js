@@ -41,7 +41,7 @@ user_pref("media.av1.enabled", true);
 // Look: gaps like Hyprland's, the link address in our own style (userChrome.css).
 // zen-theme-sync adds the start page (~/.config/zen/start.html) as the home page.
 // ------------------------------------------------------------
-user_pref("zen.theme.content-element-separation", 6);
+user_pref("zen.theme.content-element-separation", 8);
 user_pref("zen.theme.styled-status-panel", true);
 user_pref("browser.startup.page", 1);
 

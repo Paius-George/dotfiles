@@ -54,7 +54,7 @@ Popup {
         id: title
         text: pop.recording ? "Recording in progress" : "Capture"
         color: pop.recording ? pop.theme.error : pop.theme.text
-        font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
+        font { family: "Inter"; pixelSize: 15; weight: Font.DemiBold }
     }
 
     Grid {
@@ -73,7 +73,7 @@ Popup {
                 readonly property color fg: sel ? (modelData.danger ? pop.theme.error : pop.theme.primary) : pop.theme.text
 
                 width: 118; height: 92
-                radius: 4
+                radius: pop.theme.cornerIn
                 color: sel ? pop.theme.containerHigh : pop.theme.container
                 scale: ma.pressed ? 0.97 : 1
                 Behavior on color { ColorAnimation { duration: 90 } }

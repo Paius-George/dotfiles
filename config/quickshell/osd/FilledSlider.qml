@@ -1,6 +1,6 @@
 // Port of caelestia-dots/shell components/controls/FilledSlider.qml (GPL-3.0).
 // Same structure, colors, sizes and animations; Caelestia's singletons replaced
-// by the matugen-generated `theme` object.
+// by the generated `theme` object.
 import QtQuick
 import QtQuick.Templates
 
@@ -15,7 +15,7 @@ Slider {
 
     background: Rectangle {
         color: theme.m3surfaceContainer
-        radius: 4
+        radius: width / 2
         Behavior on color { ColorAnimation { duration: 400 } }
 
         Rectangle {
@@ -47,7 +47,7 @@ Slider {
             id: rect
             anchors.fill: parent
             color: theme.m3inverseSurface
-            radius: 4
+            radius: width / 2
 
             MouseArea {
                 id: handleInteraction

@@ -52,7 +52,7 @@ Popup {
             anchors.verticalCenter: parent.verticalCenter
             text: "Notepad"
             color: pop.theme.text
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
+            font { family: "Inter"; pixelSize: 15; weight: Font.DemiBold }
         }
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -69,7 +69,7 @@ Popup {
             }
             Rectangle {
                 visible: editor.text.length > 0
-                width: copyLbl.implicitWidth + 14; height: 22; radius: 4
+                width: copyLbl.implicitWidth + 14; height: 22; radius: pop.theme.cornerSmall
                 color: copyMa.containsMouse ? pop.theme.containerHigh : pop.theme.container
                 Text {
                     id: copyLbl
@@ -89,7 +89,7 @@ Popup {
             }
             Rectangle {
                 visible: editor.text.length > 0
-                width: clearLbl.implicitWidth + 14; height: 22; radius: 4
+                width: clearLbl.implicitWidth + 14; height: 22; radius: pop.theme.cornerSmall
                 color: clearMa.containsMouse ? pop.theme.containerHigh : pop.theme.container
                 Text {
                     id: clearLbl
@@ -118,7 +118,7 @@ Popup {
         y: header.height + 12
         width: parent.width
         height: 320
-        radius: 4
+        radius: pop.theme.cornerIn
         color: pop.theme.container
         border.width: editor.activeFocus ? 1 : 0
         border.color: pop.theme.primary

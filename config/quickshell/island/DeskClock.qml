@@ -4,8 +4,10 @@
 // another workspace or closed) with the clock, the month, the day as a 24 h scale and how
 // far the year is. Its background follows the opacity level of SUPER+A like the terminals.
 // SUPER+SHIFT+C (`island desk`) opens and closes it; that is remembered for the next login.
-// Floating windows are always above tiled ones, so while it floats it steps aside: hidden as
-// soon as its workspace has another window, back when that workspace is empty again.
+// It does not get in the way: on an empty workspace it floats in the corner and hides as
+// soon as another window opens there, until the workspace is empty again; opened with the
+// shortcut next to other windows it is tiled. Floated by hand (SUPER+V) next to windows it
+// stays above those, and only steps aside for the next one that opens.
 //
 // Depth effect: when ~/.local/bin/depthclock has cut the wallpaper's subject out
 // (~/.cache/wallpaper/depth.json), a big clock is drawn on every screen *behind* the
@@ -31,11 +33,12 @@ Scope {
         open = on;
         saved.setText(on ? "on\n" : "off\n");
     }
-    // SUPER+SHIFT+C: asked for by hand, so it also opens over other windows
     function toggle(): void {
         const on = !state.shown;
         if (on) state.home = Hyprland.focusedWorkspace?.id ?? 1;
-        state.forced = on && crowded;
+        state.beside = on && others > 0;
+        state.allowed = 0;
+        state.wasTiled = state.beside;
         state.shown = on;
         setOpen(on);
     }
@@ -45,25 +48,48 @@ Scope {
         id: state
         reloadableId: "deskclock"
         property bool shown: false
-        property bool forced: false
+        property bool beside: false    // opened next to other windows, so tiled
+        property bool wasTiled: false
+        property int allowed: 0        // windows it may cover, because it was floated over them
         property int home: 0       // the workspace it is on, or was on when it was hidden
     }
     readonly property var own: Hyprland.toplevels.values.find(t => t.title === win.title) ?? null
     readonly property int ownWorkspace: own?.workspace?.id ?? 0
     readonly property int focusedWorkspace: Hyprland.focusedWorkspace?.id ?? 0
-    readonly property bool tiled: own?.lastIpcObject?.floating === false
-    readonly property bool crowded: Hyprland.toplevels.values.some(t => t !== own && t.workspace?.id === state.home)
+    // what Hyprland says (undefined until it was asked), else how the window was opened
+    readonly property var reported: own?.lastIpcObject?.floating
+    readonly property bool floating: reported ?? !(state.beside || state.wasTiled)
+    readonly property int others: Hyprland.toplevels.values.filter(t => t !== own && t.workspace?.id === state.home).length
+    onOwnChanged: if (own) Hyprland.refreshToplevels()
+    onReportedChanged: {
+        if (reported === undefined) return;
+        if (reported && state.wasTiled) {
+            state.allowed = others;
+            // opened tiled, it has no floating size yet and would keep that of the tile
+            if (state.beside) {
+                const w = `window = "address:0x${own.address}"`;
+                Quickshell.execDetached(["hyprctl", "--batch",
+                    `dispatch hl.dsp.window.resize({ x = 640, y = 296, ${w} }) ; dispatch hl.dsp.window.center({ ${w} })`]);
+            }
+        }
+        state.wasTiled = !reported;
+        place();
+    }
     onOwnWorkspaceChanged: if (ownWorkspace > 0) state.home = ownWorkspace     // moved by hand
     onFocusedWorkspaceChanged: place()
-    onTiledChanged: place()
-    onCrowdedChanged: place()
+    onOthersChanged: { state.allowed = Math.min(state.allowed, others); place(); }
     function place(): void {
         if (!open || focusedWorkspace === 0) return;
         if (state.home === 0) state.home = focusedWorkspace;
         if (state.shown) {
-            if (crowded && !tiled && !state.forced) state.shown = false;
-        } else if (!crowded && focusedWorkspace === state.home) {
-            state.forced = false;
+            if (state.beside && others === 0) {     // alone now: back to the corner
+                state.shown = false;
+                Qt.callLater(place);
+            } else if (floating && others > state.allowed) state.shown = false;
+        } else if (others === 0 && focusedWorkspace === state.home) {
+            state.beside = false;
+            state.allowed = 0;
+            state.wasTiled = false;
             state.shown = true;
         }
     }
@@ -141,7 +167,8 @@ Scope {
 
     FloatingWindow {
         id: win
-        title: "deskclock"
+        // Hyprland floats the first one (window rule in hyprland.lua) and tiles the other
+        title: state.beside ? "deskclock-tiled" : "deskclock"
         visible: state.shown
         implicitWidth: col.implicitWidth + 56
         implicitHeight: col.implicitHeight + 48
@@ -195,7 +222,7 @@ Scope {
                             required property int index
                             readonly property int day: index - root.month.blanks + 1
                             readonly property bool on: day === root.month.day
-                            width: 28; height: 22; radius: 3
+                            width: 28; height: 22; radius: 11
                             color: on ? theme.primary : "transparent"
                             Text {
                                 anchors.centerIn: parent

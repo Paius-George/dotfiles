@@ -10,6 +10,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 
 Popup {
     id: pop
@@ -112,7 +113,7 @@ Popup {
             anchors.verticalCenter: parent.verticalCenter
             text: "Overview"
             color: pop.theme.text
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
+            font { family: "Inter"; pixelSize: 15; weight: Font.DemiBold }
         }
         Text {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -133,7 +134,7 @@ Popup {
             let w = 0;
             for (const t of pop.tiles) w += pop.tileH * t.monitor.w / t.monitor.h + spacing;
             if (pop.nextFree) w += pop.tileH * 0.5 + spacing;
-            return w - spacing;
+            return Math.ceil(w - spacing) + 1;     // room for rounding, or the last tile wraps
         }
 
         Repeater {
@@ -144,7 +145,7 @@ Popup {
                 readonly property real k: height / modelData.monitor.h
                 width: pop.tileH * modelData.monitor.w / modelData.monitor.h
                 height: pop.tileH
-                radius: 4
+                radius: pop.theme.cornerIn
                 color: drop.containsDrag ? Qt.alpha(pop.theme.primary, 0.18) : pop.theme.container
                 border.width: modelData.focused || drop.containsDrag ? 2 : 1
                 border.color: modelData.focused || drop.containsDrag ? pop.theme.primary
@@ -180,14 +181,13 @@ Popup {
                         Drag.source: winItem
                         Drag.hotSpot: Qt.point(width / 2, height / 2)
 
-                        Rectangle {
+                        ClippingRectangle {        // the preview gets the round corners too
                             id: frame
                             anchors.fill: parent
-                            radius: 4
+                            radius: pop.theme.cornerIn
                             color: pop.theme.containerHigh
                             border.width: winMouse.containsMouse || winMouse.drag.active ? 2 : 1
                             border.color: winMouse.containsMouse || winMouse.drag.active ? pop.theme.primary : Qt.alpha(pop.theme.outline, 0.8)
-                            clip: true
 
                             ScreencopyView {
                                 id: preview
@@ -240,7 +240,7 @@ Popup {
                 Rectangle {
                     anchors { left: parent.left; bottom: parent.bottom; margins: 6 }
                     z: 5
-                    width: label.implicitWidth + 12; height: 20; radius: 4
+                    width: label.implicitWidth + 12; height: 20; radius: pop.theme.cornerSmall
                     color: tile.modelData.focused ? pop.theme.primary : Qt.alpha(pop.theme.surface, 0.85)
                     Text {
                         id: label
@@ -264,7 +264,7 @@ Popup {
         Rectangle {
             visible: pop.nextFree > 0
             width: pop.tileH * 0.5; height: pop.tileH
-            radius: 4
+            radius: pop.theme.cornerIn
             color: newDrop.containsDrag ? Qt.alpha(pop.theme.primary, 0.18) : "transparent"
             border.width: newDrop.containsDrag ? 2 : 1
             border.color: newDrop.containsDrag ? pop.theme.primary : Qt.alpha(pop.theme.outline, 0.8)

@@ -10,7 +10,7 @@
 //!       --fps N     smoothness (5-30, default 24): missing frames are filled in between
 //!       --play N    seconds it moves before it rests (default 30, 0 = forever). Moving takes
 //!                   about 6% of a core in all; at rest or on a hidden workspace nothing
-//!   fetch-gif refresh   -> redraw in the current theme colors (matugen runs this)
+//!   fetch-gif refresh   -> redraw in the current theme colors (wallpaper-palette runs this)
 //!   fetch-gif off       -> the still logo (~/.config/fastfetch/logo.txt)
 //!
 //! The frames are drawn once, into one file. The logo is a few kitty graphics commands that
@@ -361,7 +361,7 @@ fn alpha(a: f32, dark: bool) -> u8 {
     ((if dark { a.powf(2.0) } else { 1.0 - (1.0 - a).powf(2.0) }) * 255.0).round() as u8
 }
 
-/// Accent and text color, from the fastfetch config that matugen writes.
+/// Accent and text color, from the fastfetch config that wallpaper-palette writes.
 fn theme(home: &Path) -> ([f32; 3], [f32; 3]) {
     let text = fs::read_to_string(home.join(".config/fastfetch/config.jsonc")).unwrap_or_default();
     let line = text.lines().find(|l| l.trim_start().starts_with("\"color\": { \"1\"")).unwrap_or_default();

@@ -4,7 +4,7 @@
 #   title  -> track title, empty when nothing plays
 #   sub    -> "artist  ·  ▶/⏸" line
 #   avatar -> (re)build ~/.cache/hyprlock/avatar.png from ~/.face (blank without one;
-#             the lock screen then shows your initial in a circle). Run by matugen.
+#             the lock screen then shows your initial in a circle). Run by wallpaper-palette.
 # Media keys work on the lock screen (locked binds), so play/pause/next need no buttons.
 set -uo pipefail
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/hyprlock"

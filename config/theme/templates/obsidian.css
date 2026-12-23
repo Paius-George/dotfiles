@@ -1,0 +1,69 @@
+/* Obsidian snippet generated from the wallpaper (do not edit: edit
+   ~/.config/theme/templates/obsidian.css). Enabled in Settings > Appearance > CSS snippets. */
+.theme-dark, .theme-light {
+  --background-primary:            {{surface}};
+  --background-primary-alt:        {{surface_container_low}};
+  --background-secondary:          {{surface_container_low}};
+  --background-secondary-alt:      {{surface_container}};
+  --background-modifier-border:    {{outline_variant}};
+  --background-modifier-hover:     {{surface_container_high}};
+  --background-modifier-active-hover: {{surface_container_high}};
+  --background-modifier-form-field: {{surface_container}};
+  --titlebar-background:           {{surface_container_low}};
+  --titlebar-background-focused:   {{surface_container}};
+  --ribbon-background:             {{surface_container_low}};
+
+  --text-normal:                   {{on_surface}};
+  --text-muted:                    {{on_surface_variant}};
+  --text-faint:                    {{outline}};
+  --text-accent:                   {{primary}};
+  --text-accent-hover:             {{tertiary}};
+  --text-on-accent:                {{on_primary}};
+  --text-selection:                {{primary}}40;
+  --text-highlight-bg:             {{tertiary}}40;
+  --text-error:                    {{error}};
+
+  --color-accent:                  {{primary}};
+  --color-accent-1:                {{primary}};
+  --color-accent-2:                {{tertiary}};
+  --interactive-accent:            {{primary}};
+  --interactive-accent-hover:      {{tertiary}};
+  --interactive-normal:            {{surface_container}};
+  --interactive-hover:             {{surface_container_high}};
+  --checkbox-color:                {{primary}};
+  --link-color:                    {{primary}};
+  --link-external-color:           {{tertiary}};
+  --tag-color:                     {{primary}};
+  --tag-background:                {{primary}}1f;
+  --h1-color:                      {{on_surface}};
+  --h2-color:                      {{on_surface}};
+  --h3-color:                      {{on_surface_variant}};
+  --h1-weight: 600; --h2-weight: 600; --h3-weight: 600;
+  --code-background:               {{surface_container}};
+  --blockquote-border-color:       {{primary}};
+
+  --radius-s: 7px; --radius-m: 10px; --radius-l: 12px; --radius-xl: 14px;
+  --tab-radius-active: 10px;
+  --tab-outline-color:             {{outline_variant}};
+  --divider-color:                 {{outline_variant}};
+  --nav-item-background-active:    {{surface_container_high}};
+  --nav-item-background-hover:     {{surface_container}};
+  --nav-item-color-active:         {{on_surface}};
+  --shadow-s: none; --shadow-l: 0 0 0 1px {{outline_variant}};
+
+  --font-interface-theme:          "Inter", sans-serif;
+  --font-text-theme:               "Inter", sans-serif;
+  --font-monospace-theme:          "JetBrainsMono Nerd Font", monospace;
+}
+
+/* the desktop's "instrument" look: round corners, small mono labels, lines under titles */
+.nav-file-title.is-active, .nav-folder-title.is-active,
+.nav-folder-title { font-weight: 500; color: {{on_surface}}; }
+.inline-title, .markdown-rendered h1, .HyperMD-header-1 { letter-spacing: -0.01em; }
+.markdown-rendered h2, .HyperMD-header-2 { border-bottom: 1px solid {{outline_variant}}; padding-bottom: 4px; }
+.status-bar, .metadata-property-key, .tree-item-flair, .nav-file-tag {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 11px;
+}
+.status-bar { border-radius: 0; border-color: {{outline_variant}}; }
+.workspace-ribbon, .workspace-split.mod-left-split { box-shadow: none; }

@@ -1,50 +1,69 @@
-//! wallpaper-palette IMAGE dark|light [ACCENT] - the desktop's colors, as JSON that matugen merges
-//! over its own (`matugen image ... --import-json-string "$(wallpaper-palette ...)"`), so
-//! every template gets them through the usual {{colors.<role>.default.hex}}.
+//! wallpaper-palette IMAGE dark|light [ACCENT] - color the whole desktop from the wallpaper.
 //!
-//! Matte greys and one accent. Matugen washes every accent out to a pastel and falls back
-//! to a fixed blue on black-and-white images; this picks the hue that stands out the most
-//! (a small red gate on a grey sea counts more than the sea) and keeps it saturated.
-//! Black-and-white wallpapers get a neutral accent, or ACCENT: one of the names that
+//! Like pywal, the colors come from the image itself: the backgrounds take its tint and the
+//! terminal's 16 colors are its strongest hues. Unlike pywal, every color is moved to a
+//! lightness that can be read on the background, and red and green stay red and green
+//! (errors, diffs). The strongest hue is the accent: a small red gate on a grey sea counts
+//! more than the sea. Black-and-white wallpapers get greys and ACCENT: one of the names that
 //! `wallpaper-palette --accents dark|light` prints with their colors (the control center
 //! offers them). It is ignored when the image has a color of its own.
 //!
-//! One extra key: {{neutral}}, "yes" for a black-and-white image.
+//! The colors are written into the templates listed in ~/.config/theme/targets.conf, which
+//! also explains their syntax. Prints "yes" for a black-and-white image, else "no".
 //! ffmpeg does the decoding, so every image and video format works.
+//!   --print   show the colors instead of writing anything
 
+use std::collections::HashMap;
+use std::path::PathBuf;
 use std::process::{Command, exit};
+use std::{env, fs};
 
 const W: usize = 128;
 const H: usize = 80; // the screen's 16:10, cropped like awww does
 
-/// Fixed roles: (matugen name, dark, light). Tertiary and secondary are greys on purpose.
-const ROLES: &[(&str, &str, &str)] = &[
-    ("background", "#0d0d0f", "#f4f4f5"),
-    ("surface", "#0d0d0f", "#f4f4f5"),
-    ("surface_dim", "#0d0d0f", "#e4e4e7"),
-    ("surface_bright", "#2c2c31", "#ffffff"),
-    ("surface_container_lowest", "#09090a", "#ffffff"),
-    ("surface_container_low", "#121214", "#f9f9fa"),
-    ("surface_container", "#17171a", "#ebebed"),
-    ("surface_container_high", "#222226", "#e0e0e3"),
-    ("surface_container_highest", "#2c2c31", "#d4d4d9"),
-    ("surface_variant", "#222226", "#e0e0e3"),
-    ("on_background", "#ececee", "#141416"),
-    ("on_surface", "#ececee", "#141416"),
-    ("on_surface_variant", "#8f8f97", "#5c5c64"),
-    ("outline", "#5e5e66", "#8f8f97"),
-    ("outline_variant", "#2c2c30", "#d0d0d5"),
-    ("inverse_surface", "#ececee", "#141416"),
-    ("inverse_on_surface", "#0d0d0f", "#f4f4f5"),
-    ("on_primary", "#0d0d0f", "#ffffff"),
-    ("secondary", "#a4a4ac", "#5c5c64"),
-    ("on_secondary", "#0d0d0f", "#ffffff"),
-    ("secondary_container", "#2c2c31", "#d4d4d9"),
-    ("on_secondary_container", "#ececee", "#141416"),
-    ("tertiary", "#c6c6cc", "#3f3f46"),
-    ("on_tertiary", "#0d0d0f", "#ffffff"),
+/// Greys: (name, dark, light, how much of the wallpaper's tint they take)
+const GREYS: &[(&str, &str, &str, f64)] = &[
+    ("surface", "#0d0d0f", "#f4f4f5", 1.0),
+    ("surface_container_lowest", "#09090a", "#ffffff", 0.8),
+    ("surface_container_low", "#121214", "#f9f9fa", 1.0),
+    ("surface_container", "#17171a", "#ebebed", 1.1),
+    ("surface_container_high", "#222226", "#e0e0e3", 1.2),
+    ("surface_container_highest", "#2c2c31", "#d4d4d9", 1.3),
+    ("on_surface", "#ececee", "#141416", 0.4),
+    ("on_surface_variant", "#8f8f97", "#5c5c64", 0.9),
+    ("outline", "#5e5e66", "#8f8f97", 1.1),
+    ("outline_variant", "#2c2c30", "#d0d0d5", 1.3),
+    ("inverse_surface", "#ececee", "#141416", 0.4),
+    ("inverse_on_surface", "#0d0d0f", "#f4f4f5", 1.0),
+    ("on_primary", "#0d0d0f", "#ffffff", 0.0),
+    ("on_tertiary", "#0d0d0f", "#ffffff", 0.0),
+    ("on_primary_container", "#ececee", "#141416", 0.0),
+    ("secondary_container", "#2c2c31", "#d4d4d9", 1.3),
+    ("on_secondary_container", "#ececee", "#141416", 0.4),
+];
+
+/// Never from the wallpaper: they mean something, or are plain black
+const FIXED: &[(&str, &str, &str)] = &[
+    ("shadow", "#000000", "#000000"),
     ("error", "#e5484d", "#c62a2f"),
     ("on_error", "#0d0d0f", "#ffffff"),
+    ("color1", "#e5484d", "#c92a2a"),
+    ("color9", "#f2777a", "#a61e4d"),
+    ("color2", "#8fb573", "#2b8a3e"),
+    ("color10", "#a9cc8f", "#237032"),
+];
+
+/// Used where the wallpaper has nothing to offer (black-and-white): yellow stays yellow, the
+/// rest is grey
+const PLAIN: &[(&str, &str, &str)] = &[
+    ("secondary", "#a4a4ac", "#5c5c64"),
+    ("tertiary", "#c6c6cc", "#3f3f46"),
+    ("color3", "#d6a950", "#b06c00"),
+    ("color11", "#e6c27a", "#8f5600"),
+    ("color5", "#9d9da6", "#5c5c64"),
+    ("color13", "#b9b9c1", "#44444b"),
+    ("color6", "#b0b0b8", "#6a6a72"),
+    ("color14", "#cfcfd5", "#505058"),
 ];
 
 /// Accents to choose from for black-and-white wallpapers, with their hue
@@ -75,6 +94,11 @@ fn from_rgb(p: &[u8]) -> Lch {
         c: a.hypot(b),
         h: b.atan2(a).to_degrees().rem_euclid(360.0),
     }
+}
+
+fn from_hex(hex: &str) -> Lch {
+    let v = u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap_or(0);
+    from_rgb(&[(v >> 16) as u8, (v >> 8) as u8, v as u8])
 }
 
 /// None when the color is outside the screen's gamut
@@ -138,33 +162,191 @@ fn chosen(name: &str, light: bool) -> Option<Accent> {
     ACCENTS.iter().find(|(n, _)| *n == name).map(|&(_, h)| tinted(h, 0.16, light))
 }
 
-/// None for a black-and-white image
-fn accent(px: &[Lch], light: bool) -> Option<Accent> {
+/// Direction and strength of a set of colors, averaged around the hue circle
+fn mean_hue<'a>(px: impl Iterator<Item = &'a Lch>) -> (f64, f64) {
+    let (x, y, n) = px.fold((0.0, 0.0, 0.0), |(x, y, n), p| {
+        let w = p.c * p.c;
+        (x + w * p.h.to_radians().cos(), y + w * p.h.to_radians().sin(), n + w)
+    });
+    (y.atan2(x).to_degrees().rem_euclid(360.0), if n > 0.0 { x.hypot(y) / n } else { 0.0 })
+}
+
+/// Up to four hues of the image that are clearly apart, the one that stands out most first.
+/// Each with the chroma of its vivid pixels. Empty for a black-and-white image.
+fn hues(px: &[Lch]) -> Vec<(f64, f64)> {
     let colored: Vec<Lch> = px.iter().copied().filter(|p| p.c > 0.05 && p.l > 0.15 && p.l < 0.95).collect();
     if colored.is_empty() || (colored.len() as f64) < px.len() as f64 * 0.003 {
-        return None;
+        // pale all over, but clearly of one color (a photo in teal haze) is not black-and-white
+        let (h, agreement) = mean_hue(px.iter());
+        let average = px.iter().map(|p| p.c).sum::<f64>() / px.len().max(1) as f64;
+        return if agreement > 0.8 && average > 0.018 { vec![(h, average)] } else { Vec::new() };
     }
-    // strongest 10-degree hue bin; the cube makes vivid pixels outweigh large dull areas
+    // 10-degree hue bins; the cube makes vivid pixels outweigh large dull areas
     let mut bins = [0.0; 36];
     for p in &colored {
         bins[(p.h / 10.0) as usize % 36] += p.c.powi(3);
     }
     let score = |i: usize| bins[(i + 35) % 36] * 0.5 + bins[i] + bins[(i + 1) % 36] * 0.5;
-    let top = (0..36).max_by(|&a, &b| score(a).total_cmp(&score(b))).unwrap_or(0) as f64 * 10.0 + 5.0;
+    let center = |i: usize| i as f64 * 10.0 + 5.0;
 
-    let mut near: Vec<Lch> = colored.into_iter().filter(|p| hue_distance(p.h, top) <= 15.0).collect();
-    if near.is_empty() {
-        return None;
+    let mut found: Vec<(f64, f64)> = Vec::new();
+    let mut strongest = 0.0;
+    while found.len() < 4 {
+        let free = (0..36).filter(|&i| found.iter().all(|&(h, _)| hue_distance(h, center(i)) >= 35.0));
+        let Some(top) = free.max_by(|&a, &b| score(a).total_cmp(&score(b))) else { break };
+        if found.is_empty() {
+            strongest = score(top);
+        }
+        let mut near: Vec<Lch> = colored.iter().copied().filter(|p| hue_distance(p.h, center(top)) <= 15.0).collect();
+        // a few stray pixels are not a color of the wallpaper
+        if near.is_empty() || score(top) < strongest * 0.01 {
+            break;
+        }
+        let h = mean_hue(near.iter()).0;
+        near.sort_by(|a, b| a.c.total_cmp(&b.c));
+        found.push((h, near[near.len() * 9 / 10].c));
     }
-    let (x, y) = near.iter().fold((0.0, 0.0), |(x, y), p| {
-        let w = p.c * p.c;
-        (x + w * p.h.to_radians().cos(), y + w * p.h.to_radians().sin())
-    });
-    let h = y.atan2(x).to_degrees().rem_euclid(360.0);
-    near.sort_by(|a, b| a.c.total_cmp(&b.c));
-    let vivid = near[near.len() * 9 / 10].c;
+    found
+}
 
-    Some(tinted(h, (vivid * 1.4).clamp(0.13, 0.2), light))
+/// Hue and chroma for the backgrounds: what the whole image leans towards
+fn tint(px: &[Lch]) -> (f64, f64) {
+    let (h, agreement) = mean_hue(px.iter());
+    let average = px.iter().map(|p| p.c).sum::<f64>() / px.len().max(1) as f64;
+    (h, (average * agreement * 0.45).clamp(0.008, 0.026))
+}
+
+type Colors = HashMap<String, String>;
+
+fn palette(px: &[Lch], light: bool, choice: &str) -> (Colors, bool) {
+    let found = hues(px);
+    let pick = |d: &str, l: &str| if light { l.to_string() } else { d.to_string() };
+    let mut out: Colors = FIXED.iter().map(|&(n, d, l)| (n.into(), pick(d, l))).collect();
+
+    let (tint_h, tint_c) = if found.is_empty() { (0.0, 0.0) } else { tint(px) };
+    for &(name, d, l, share) in GREYS {
+        let hex = pick(d, l);
+        let base = from_hex(&hex);
+        let c = tint_c * share * if light { 0.5 } else { 1.0 };
+        out.insert(name.into(), if c > 0.0 && base.l < 0.999 { fit(base.l, c, tint_h) } else { hex });
+    }
+
+    let accent = match found.first() {
+        Some(&(h, vivid)) => tinted(h, (vivid * 1.4).clamp(if vivid > 0.05 { 0.13 } else { 0.08 }, 0.2), light),
+        None => chosen(choice, light).unwrap_or_else(|| neutral(light)),
+    };
+    if found.is_empty() {
+        out.extend(PLAIN.iter().map(|&(n, d, l)| (n.to_string(), pick(d, l))));
+    } else {
+        // three more colors. An image with fewer hues gets relatives of the accent.
+        let (h0, c0) = found[0];
+        let mut rest: Vec<(f64, f64)> = found[1..].to_vec();
+        for turn in [28.0, -28.0, 56.0] {
+            if rest.len() == 3 {
+                break;
+            }
+            let h = (h0 + turn).rem_euclid(360.0);
+            if rest.iter().all(|&(r, _)| hue_distance(r, h) >= 20.0) {
+                rest.push((h, c0 * 0.6));
+            }
+        }
+        while rest.len() < 3 {
+            rest.push((h0, c0 * 0.35));
+        }
+        let normal = |(h, c): (f64, f64)| fit(if light { 0.5 } else { 0.74 }, (c * 1.1).clamp(0.05, 0.14), h);
+        let bright = |(h, c): (f64, f64)| fit(if light { 0.42 } else { 0.83 }, (c * 0.9).clamp(0.04, 0.11), h);
+        out.insert("secondary".into(), normal(rest[0]));
+        out.insert("tertiary".into(), normal(rest[1]));
+        // each goes where a terminal expects something close: yellow, magenta, cyan
+        let slots = [(3, 90.0), (5, 330.0), (6, 200.0)];
+        let orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+        let far = |o: &[usize; 3]| (0..3).map(|i| hue_distance(rest[o[i]].0, slots[i].1)).sum::<f64>();
+        let best = orders.iter().min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(&orders[0]);
+        for (i, (slot, _)) in slots.iter().enumerate() {
+            out.insert(format!("color{slot}"), normal(rest[best[i]]));
+            out.insert(format!("color{}", slot + 8), bright(rest[best[i]]));
+        }
+    }
+    for (name, from) in [("color0", "surface_container_high"), ("color8", "outline"), ("color7", "on_surface_variant"), ("color15", "on_surface")] {
+        let v = out[from].clone();
+        out.insert(name.into(), v);
+    }
+    for name in ["primary", "color4", "color12"] {
+        out.insert(name.into(), accent.primary.clone());
+    }
+    out.insert("primary_container".into(), accent.container);
+    (out, found.is_empty())
+}
+
+/// Replaces {{name}}, {{name.strip}}, {{name.red}}... Err: the first name it does not know.
+fn fill(template: &str, vars: &Colors) -> Result<String, String> {
+    let (mut out, mut rest) = (String::with_capacity(template.len()), template);
+    while let Some(start) = rest.find("{{") {
+        out += &rest[..start];
+        let Some(len) = rest[start..].find("}}") else { break };
+        let key = &rest[start + 2..start + len];
+        let (name, form) = key.split_once('.').unwrap_or((key, ""));
+        let value = vars.get(name).ok_or_else(|| key.to_string())?;
+        let part = |i: usize| value.get(i..i + 2).and_then(|v| u8::from_str_radix(v, 16).ok()).map(|v| v.to_string());
+        out += &match form {
+            "" => Some(value.clone()),
+            "strip" => Some(value.trim_start_matches('#').to_string()),
+            "red" => part(1),
+            "green" => part(3),
+            "blue" => part(5),
+            _ => None,
+        }
+        .ok_or_else(|| key.to_string())?;
+        rest = &rest[start + len + 2..];
+    }
+    Ok(out + rest)
+}
+
+/// Fills every template of targets.conf, then runs the commands listed there, each once.
+/// Returns false if something could not be written; the others are still done.
+fn write_all(dir: &str, vars: &Colors) -> bool {
+    let home = env::var("HOME").unwrap_or_default();
+    let path = |p: &str| PathBuf::from(p.trim().replacen('~', &home, 1));
+    let Ok(list) = fs::read_to_string(format!("{dir}/targets.conf")) else {
+        eprintln!("wallpaper-palette: cannot read {dir}/targets.conf");
+        return false;
+    };
+    let (mut ok, mut hooks) = (true, Vec::new());
+    for line in list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        if let Some(hook) = line.strip_prefix('!') {
+            hooks.push(hook.trim().to_string());
+            continue;
+        }
+        let (optional, line) = line.strip_prefix('?').map_or((false, line), |l| (true, l));
+        let Some((name, target)) = line.split_once("->") else {
+            eprintln!("wallpaper-palette: targets.conf: not a target: {line}");
+            ok = false;
+            continue;
+        };
+        let target = path(target);
+        let parent = target.parent().unwrap_or(&target);
+        if optional && !parent.exists() {
+            continue;
+        }
+        let done = fs::read_to_string(format!("{dir}/templates/{}", name.trim()))
+            .map_err(|e| e.to_string())
+            .and_then(|t| fill(&t, vars).map_err(|k| format!("unknown color {{{{{k}}}}}")))
+            .and_then(|text| {
+                // the same text again would only make programs reload for nothing
+                if fs::read_to_string(&target).is_ok_and(|old| old == text) {
+                    return Ok(());
+                }
+                fs::create_dir_all(parent).and_then(|()| fs::write(&target, text)).map_err(|e| e.to_string())
+            });
+        if let Err(e) = done {
+            eprintln!("wallpaper-palette: {}: {e}", name.trim());
+            ok = false;
+        }
+    }
+    for hook in hooks {
+        let _ = Command::new("sh").args(["-c", &hook]).status();
+    }
+    ok
 }
 
 fn pixels(path: &str) -> Option<Vec<Lch>> {
@@ -178,8 +360,9 @@ fn pixels(path: &str) -> Option<Vec<Lch>> {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let (path, light, choice) = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+    let mut args: Vec<String> = env::args().skip(1).collect();
+    let print = args.iter().position(|a| a == "--print").map(|i| args.remove(i)).is_some();
+    let (path, mode, choice) = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["--accents", mode] => {
             let light = mode == "light";
             println!("gray {}", neutral(light).primary);
@@ -188,52 +371,78 @@ fn main() {
             }
             return;
         }
-        [path] | [path, "dark"] => (path, false, ""),
-        [path, "light"] => (path, true, ""),
-        [path, mode @ ("dark" | "light"), choice] => (path, mode == "light", choice),
+        [path, mode @ ("dark" | "light")] => (path, mode, ""),
+        [path, mode @ ("dark" | "light"), choice] => (path, mode, choice),
         _ => {
-            eprintln!("usage: wallpaper-palette IMAGE [dark|light [ACCENT]] | --accents dark|light");
+            eprintln!("usage: wallpaper-palette [--print] IMAGE dark|light [ACCENT] | --accents dark|light");
             exit(1);
         }
     };
-    // unreadable image: neutral colors, so a theme can still be generated
-    let px = pixels(path).unwrap_or_default();
-    let own = accent(&px, light);
-    let is_neutral = if own.is_none() { "yes" } else { "no" };
-    let accent = own.or_else(|| chosen(choice, light)).unwrap_or_else(|| neutral(light));
-
-    let mut roles: Vec<(&str, &str)> = ROLES.iter().map(|&(name, d, l)| (name, if light { l } else { d })).collect();
-    let on_container = if light { "#141416" } else { "#ececee" };
-    roles.extend([
-        ("primary", accent.primary.as_str()),
-        ("source_color", &accent.primary),
-        ("surface_tint", &accent.primary),
-        ("primary_container", &accent.container),
-        ("on_primary_container", on_container),
-    ]);
-    // the palette is made for one mode, so all three matugen variants get the same value
-    let colors: Vec<String> = roles
-        .iter()
-        .map(|(name, hex)| {
-            let v = format!(r#"{{"color":"{hex}"}}"#);
-            format!(r#""{name}":{{"default":{v},"dark":{v},"light":{v}}}"#)
-        })
-        .collect();
-    println!(r#"{{"neutral":"{is_neutral}","colors":{{{}}}}}"#, colors.join(","));
+    // unreadable image: neutral colors, so a theme can still be made
+    let (mut vars, grey) = palette(&pixels(path).unwrap_or_default(), mode == "light", choice);
+    if print {
+        let mut list: Vec<_> = vars.iter().collect();
+        list.sort();
+        list.iter().for_each(|(name, hex)| println!("{name} {hex}"));
+        return;
+    }
+    vars.insert("image".into(), path.into());
+    vars.insert("mode".into(), mode.into());
+    let dir = env::var("THEME_DIR").unwrap_or_else(|_| format!("{}/.config/theme", env::var("HOME").unwrap_or_default()));
+    let ok = write_all(&dir, &vars);
+    println!("{}", if grey { "yes" } else { "no" });
+    exit(i32::from(!ok));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// WCAG contrast
+    fn contrast(a: &str, b: &str) -> f64 {
+        let y = |hex: &str| {
+            let v = u32::from_str_radix(&hex[1..], 16).unwrap();
+            let lin = |v: u32| ((f64::from(v & 255) / 255.0 + 0.055) / 1.055).powf(2.4);
+            0.2126 * lin(v >> 16) + 0.7152 * lin(v >> 8) + 0.0722 * lin(v)
+        };
+        let (a, b) = (y(a), y(b));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
     #[test]
     fn grey_images_take_the_chosen_accent() {
         let grey = vec![from_rgb(&[90, 90, 90]); 100];
-        assert!(accent(&grey, false).is_none());
-        assert!(accent(&vec![from_rgb(&[200, 40, 30]); 100], false).is_some());
+        assert!(palette(&grey, false, "").1);
+        assert!(!palette(&vec![from_rgb(&[200, 40, 30]); 100], false, "").1);
+        assert!(!palette(&vec![from_rgb(&[120, 145, 140]); 100], false, "").1); // pale teal
         for (name, _) in ACCENTS {
-            assert!(chosen(name, false).is_some_and(|a| a.primary != neutral(false).primary));
+            assert_ne!(palette(&grey, false, name).0["primary"], neutral(false).primary);
         }
-        assert!(chosen("gray", false).is_none() && chosen("", true).is_none());
+        assert_eq!(palette(&grey, false, "gray").0["primary"], neutral(false).primary);
+        assert_eq!(palette(&grey, false, "red").0["surface"], "#0d0d0f"); // no tint
+    }
+
+    #[test]
+    fn every_wallpaper_gives_readable_colors() {
+        for light in [false, true] {
+            for (r, g, b) in [(200, 40, 30), (20, 60, 200), (230, 220, 40), (30, 160, 90), (150, 60, 200), (90, 90, 90)] {
+                let mut px = vec![from_rgb(&[r, g, b]); 80];
+                px.extend(vec![from_rgb(&[b, r, g]); 20]);
+                let (v, _) = palette(&px, light, "");
+                for i in (1..16).filter(|i| *i != 8) {
+                    let c = contrast(&v[&format!("color{i}")], &v["surface"]);
+                    assert!(c >= 3.0, "color{i} {} on {} is {c:.1}", v[&format!("color{i}")], v["surface"]);
+                }
+                assert!(contrast(&v["on_surface"], &v["surface"]) >= 10.0);
+                assert!(contrast(&v["on_primary"], &v["primary"]) >= 3.0);
+            }
+        }
+    }
+
+    #[test]
+    fn templates() {
+        let vars = Colors::from([("a".into(), "#0a10ff".into())]);
+        assert_eq!(fill("{#2;{{a.red}};{{a.blue}}} {{a}} {{a.strip}}{", &vars).unwrap(), "{#2;10;255} #0a10ff 0a10ff{");
+        assert_eq!(fill("{{b}}", &vars), Err("b".into()));
     }
 }

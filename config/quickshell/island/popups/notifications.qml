@@ -43,7 +43,7 @@ Popup {
             Text {
                 text: "Notifications"
                 color: pop.theme.text
-                font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
+                font { family: "Inter"; pixelSize: 15; weight: Font.DemiBold }
             }
             Text {
                 text: pop.paused ? "Do not disturb is on" : (pop.count === 0 ? "Nothing new" : pop.count + (pop.count === 1 ? " notification" : " notifications"))
@@ -62,7 +62,7 @@ Popup {
                 delegate: Rectangle {
                     id: hbtn
                     required property var modelData
-                    width: 34; height: 30; radius: 4
+                    width: 34; height: 30; radius: pop.theme.cornerIn
                     color: modelData.on ? pop.theme.primary : (hm.containsMouse ? pop.theme.containerHigh : pop.theme.container)
                     Text {
                         anchors.centerIn: parent
@@ -105,9 +105,9 @@ Popup {
                     Text {
                         width: parent.width
                         topPadding: 8; bottomPadding: 0
-                        text: group.modelData.app.toUpperCase()
+                        text: group.modelData.app
                         color: pop.theme.subtext
-                        font { family: "Inter"; pixelSize: 10; bold: true; letterSpacing: 1.2 }
+                        font { family: "Inter"; pixelSize: 11; weight: Font.DemiBold }
                     }
                     Repeater {
                         model: group.modelData.items
@@ -123,7 +123,7 @@ Popup {
                             readonly property bool critical: n.urgency === NotificationUrgency.Critical
                             width: group.width
                             height: Math.max(56, col.implicitHeight + 20)
-                            radius: 4
+                            radius: pop.theme.cornerIn
                             color: rm.containsMouse ? pop.theme.containerHigh : pop.theme.container
                             border.width: row.critical ? 1 : 0
                             border.color: pop.theme.error
@@ -153,7 +153,7 @@ Popup {
                                 Rectangle {
                                     anchors.fill: parent
                                     visible: rowPic.status !== Image.Ready
-                                    radius: 4
+                                    radius: pop.theme.cornerIn
                                     color: Qt.alpha(pop.theme.primary, 0.15)
                                     Text {
                                         anchors.centerIn: parent
@@ -198,7 +198,7 @@ Popup {
                             Rectangle {
                                 anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 8 }
                                 visible: rm.containsMouse || xm.containsMouse
-                                width: 22; height: 22; radius: 4
+                                width: 22; height: 22; radius: pop.theme.cornerSmall
                                 color: xm.containsMouse ? pop.theme.error : pop.theme.surface
                                 Text {
                                     anchors.centerIn: parent

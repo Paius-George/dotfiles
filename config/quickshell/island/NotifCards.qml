@@ -27,7 +27,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins { top: 42 - pad + 4; right: 6 - pad }
+    margins { top: 46 - pad + 4; right: 8 - pad }
     implicitWidth: cardW + 2 * pad
     implicitHeight: (screen?.height ?? 1200) * 0.8
     color: "transparent"
@@ -93,7 +93,7 @@ PanelWindow {
                     Rectangle {                           // critical: a red rim
                         anchors.fill: parent
                         visible: slot.critical
-                        radius: 5
+                        radius: win.theme.corner
                         color: "transparent"
                         border { width: 1; color: Qt.alpha(win.theme.error, 0.8) }
                     }
@@ -134,14 +134,14 @@ PanelWindow {
                         Rectangle {
                             id: roundMask
                             anchors.fill: parent
-                            radius: 4
+                            radius: win.theme.cornerIn
                             visible: false
                             layer.enabled: true
                         }
                         Rectangle {
                             anchors.fill: parent
                             visible: pic.status !== Image.Ready
-                            radius: 4
+                            radius: win.theme.cornerIn
                             color: win.theme.containerHigh
                             Text {
                                 anchors.centerIn: parent
@@ -215,7 +215,7 @@ PanelWindow {
                                 Rectangle {
                                     id: btn
                                     required property var modelData
-                                    width: Math.min(140, label.implicitWidth + 24); height: 26; radius: 4
+                                    width: Math.min(140, label.implicitWidth + 24); height: 26; radius: 13
                                     color: bm.containsMouse ? win.theme.outline : win.theme.containerHigh
                                     Behavior on color { ColorAnimation { duration: 120 } }
                                     Text {
@@ -242,7 +242,7 @@ PanelWindow {
                     // close button in the top-left corner, on hover (as on macOS)
                     Rectangle {
                         x: -6; y: -6
-                        width: 22; height: 22; radius: 4
+                        width: 22; height: 22; radius: 11
                         opacity: hover.hovered || xm.containsMouse ? 1 : 0
                         visible: opacity > 0
                         Behavior on opacity { NumberAnimation { duration: 150 } }

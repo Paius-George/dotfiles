@@ -58,7 +58,7 @@ Popup {
         width: parent.width
         text: "Goodbye?"
         color: pop.theme.text
-        font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
+        font { family: "Inter"; pixelSize: 15; weight: Font.DemiBold }
     }
     Text {
         anchors { right: parent.right; baseline: title.baseline }
@@ -83,7 +83,7 @@ Popup {
                 readonly property bool danger: index === 4
 
                 width: 92; height: 104
-                radius: 4
+                radius: pop.theme.cornerIn
                 color: armed ? pop.theme.error
                      : sel ? pop.theme.containerHigh
                      : pop.theme.container

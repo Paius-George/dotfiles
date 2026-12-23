@@ -37,7 +37,7 @@ Popup {
     Rectangle {
         id: searchBox
         width: parent.width; height: 40
-        radius: 4
+        radius: pop.theme.cornerIn
         color: pop.theme.container
         border.width: search.activeFocus ? 1 : 0
         border.color: pop.theme.primary
@@ -90,9 +90,8 @@ Popup {
         boundsBehavior: Flickable.StopAtBounds
 
         highlight: Rectangle {
-            radius: 4
+            radius: pop.theme.cornerIn
             color: pop.theme.containerHigh
-            Rectangle { width: 2; height: parent.height - 16; anchors.verticalCenter: parent.verticalCenter; color: pop.theme.primary }
         }
 
         delegate: Item {

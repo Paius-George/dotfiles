@@ -42,8 +42,8 @@ ShellRoot {
 
     // ---- clock ----
     property date now: new Date()
-    // the floating bar (config/waybar): 6 px from the top, 30 px tall
-    readonly property int barTop: 6
+    // the floating bar (config/waybar): 8 px from the top, 30 px tall
+    readonly property int barTop: 8
     readonly property int barHeight: 30
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
 
@@ -322,7 +322,7 @@ ShellRoot {
                 Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 width: target.width
                 height: target.height
-                radius: 5
+                radius: Math.min(theme.corner, height / 2)
                 // matte like the popups (Glass.qml); when idle only the clock is left, on the bar
                 color: "transparent"
                 clip: true
@@ -464,10 +464,10 @@ ShellRoot {
                     }
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 190; height: 2; radius: 0
+                        width: 190; height: 6; radius: 3
                         color: Qt.rgba(1, 1, 1, 0.14)
                         Rectangle {
-                            height: parent.height
+                            height: parent.height; radius: 3
                             width: parent.width * Math.min(1, root.level)
                             color: root.muted && root.levelKind === "volume" ? root.inkDim : theme.primary
                             Behavior on width { SmoothedAnimation { velocity: 1200 } }
@@ -488,12 +488,11 @@ ShellRoot {
                     opacity: root.mode === "track" ? 1 : 0
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                    Rectangle {
+                    ClippingRectangle {
                         id: coverBox
-                        width: 56; height: 56; radius: 3
+                        width: 56; height: 56; radius: theme.cornerIn
                         anchors.verticalCenter: parent.verticalCenter
                         color: Qt.rgba(1, 1, 1, 0.14)
-                        clip: true
                         Image {
                             anchors.fill: parent
                             source: root.player?.trackArtUrl ?? ""
@@ -533,7 +532,7 @@ ShellRoot {
                             delegate: Rectangle {
                                 id: cbtn
                                 required property var modelData
-                                width: 30; height: 30; radius: 4
+                                width: 30; height: 30; radius: 15
                                 color: cm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
                                 Text {
                                     anchors.centerIn: parent
@@ -590,7 +589,7 @@ ShellRoot {
                         id: shotBox
                         x: 8; y: 8
                         width: root.shotThumb.width; height: root.shotThumb.height
-                        radius: 12
+                        radius: theme.cornerIn
                         color: Qt.rgba(1, 1, 1, 0.14)
                         Image {
                             anchors.fill: parent

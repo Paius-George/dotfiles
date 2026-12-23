@@ -146,12 +146,10 @@ else
     ln -sf "$wp" "$HOME/.cache/wallpaper/current"
     ln -sf "$wp" "$HOME/.cache/wallpaper/color-src"
     touch "$HOME/.cache/wallpaper/first-run"     # `wallpaper --restore` shows it at first login
-    matugen image "$wp" -m dark -t scheme-monochrome --prefer saturation -q \
-      --import-json-string "$("$HOME/.local/bin/wallpaper-palette" "$wp" dark)" || warn "matugen failed"
+    "$HOME/.local/bin/wallpaper-palette" "$wp" dark >/dev/null || warn "some colors were not written"
     echo "  from $(basename "$wp")"
   else
-    matugen color hex "#e6e6e6" -m dark -t scheme-monochrome -q \
-      --import-json-string "$("$HOME/.local/bin/wallpaper-palette" /dev/null dark)" || warn "matugen failed"
+    "$HOME/.local/bin/wallpaper-palette" /dev/null dark >/dev/null || warn "some colors were not written"
     echo "  neutral greys (no images in ~/Pictures/Wallpapers yet; add some, then SUPER+W)"
   fi
 fi

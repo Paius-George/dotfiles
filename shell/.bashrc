@@ -74,7 +74,7 @@ if command -v yazi >/dev/null; then
     }
 fi
 
-# Prompt: starship (themed from the wallpaper by matugen); plain PS1 if missing
+# Prompt: starship (colors from the wallpaper); plain PS1 if missing
 command -v starship >/dev/null && eval "$(starship init bash)"
 
 # fastfetch greeting in new kitty windows (not in nested shells, e.g. yazi's shell

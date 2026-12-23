@@ -110,7 +110,7 @@ Popup {
                 model: [{ i: "chevron_left", n: -1 }, { i: "chevron_right", n: 1 }]
                 Rectangle {
                     required property var modelData
-                    width: 30; height: 30; radius: 4
+                    width: 30; height: 30; radius: pop.theme.cornerIn
                     color: nav.containsMouse ? pop.theme.containerHigh : pop.theme.container
                     Text {
                         anchors.centerIn: parent
@@ -153,7 +153,7 @@ Popup {
                 width: grid.cell; height: 38
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 34; height: 34; radius: 4
+                    width: 34; height: 34; radius: 17
                     color: day.today ? pop.theme.primary : (dayMa.containsMouse ? pop.theme.container : "transparent")
                 }
                 Text {

@@ -57,7 +57,7 @@ Popup {
             anchors.verticalCenter: parent.verticalCenter
             text: "Clipboard"
             color: pop.theme.text
-            font { family: "JetBrainsMono Nerd Font"; pixelSize: 13; weight: Font.Bold; letterSpacing: 2; capitalization: Font.AllUppercase }
+            font { family: "Inter"; pixelSize: 15; weight: Font.DemiBold }
         }
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -71,7 +71,7 @@ Popup {
             Rectangle {
                 visible: pop.entries.length > 0
                 width: clearLabel.implicitWidth + 14; height: 22
-                radius: 4
+                radius: pop.theme.cornerSmall
                 color: clearMouse.containsMouse ? pop.theme.containerHigh : pop.theme.container
                 Text {
                     id: clearLabel
@@ -96,7 +96,7 @@ Popup {
         id: searchBox
         y: header.height + 12
         width: parent.width; height: 40
-        radius: 4
+        radius: pop.theme.cornerIn
         color: pop.theme.container
         border.width: search.activeFocus ? 1 : 0
         border.color: pop.theme.primary
@@ -158,9 +158,8 @@ Popup {
         keyNavigationWraps: true
 
         highlight: Rectangle {
-            radius: 4
+            radius: pop.theme.cornerIn
             color: pop.theme.containerHigh
-            Rectangle { width: 2; height: parent.height - 16; anchors.verticalCenter: parent.verticalCenter; color: pop.theme.primary }
         }
 
         delegate: Item {
@@ -179,14 +178,14 @@ Popup {
                 Rectangle {
                     id: thumbMask
                     anchors.fill: parent
-                    radius: 4
+                    radius: pop.theme.cornerIn
                     visible: false
                     layer.enabled: true
                 }
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 4
+                    radius: pop.theme.cornerIn
                     color: pop.theme.container
                 }
 

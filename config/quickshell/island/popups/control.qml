@@ -111,8 +111,6 @@ Popup {
         else if (key === "theme") Quickshell.execDetached([bin + "wallpaper", "--toggle-mode"]);
     }
 
-    readonly property string mono: "JetBrainsMono Nerd Font"
-
     // ---- header ----
     Item {
         id: header
@@ -122,9 +120,9 @@ Popup {
             spacing: 10
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "CONTROL"
+                text: "Control"
                 color: pop.theme.text
-                font { family: pop.mono; pixelSize: 13; weight: Font.Bold; letterSpacing: 2 }
+                font { family: "Inter"; pixelSize: 15; weight: Font.DemiBold }
             }
         }
         Row {
@@ -158,14 +156,12 @@ Popup {
         }
     }
 
-    // ---- toggles: a table with 1 px lines; the accent only marks what is on ----
-    Rectangle {
+    // ---- toggles: the accent fills the icon's circle when it is on ----
+    Item {
         id: grid
         y: header.height + 14
         width: parent.width
-        height: 3 * 54 + 4
-        radius: 4
-        color: pop.theme.outline            // shows through the 1 px gaps as the lines
+        height: 3 * 58 + 2 * 8
 
         readonly property var tiles: [
             { key: "wifi", title: "Wi-Fi", active: pop.wifi, icon: pop.wifi ? "wifi" : "wifi_off",
@@ -194,45 +190,45 @@ Popup {
                 required property var modelData
                 required property int index
                 readonly property bool on: modelData.active
-                readonly property real cellW: (grid.width - 3) / 2
-                x: 1 + (index % 2) * (cellW + 1)
-                y: 1 + Math.floor(index / 2) * 55
-                width: cellW; height: 54
-                topLeftRadius: index === 0 ? 3 : 0
-                topRightRadius: index === 1 ? 3 : 0
-                bottomLeftRadius: index === 4 ? 3 : 0
-                bottomRightRadius: index === 5 ? 3 : 0
-                color: tileMa.pressed ? pop.theme.containerHigh : tileMa.containsMouse ? pop.theme.container : pop.theme.surface
+                readonly property real cellW: (grid.width - 8) / 2
+                x: (index % 2) * (cellW + 8)
+                y: Math.floor(index / 2) * 66
+                width: cellW; height: 58
+                radius: 14
+                color: tileMa.containsMouse ? pop.theme.containerHigh : pop.theme.container
+                scale: tileMa.pressed ? 0.98 : 1
+                Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
 
-                Rectangle {                  // on: accent bar on the left edge
-                    width: 2; height: tile.on ? 26 : 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: pop.theme.primary
-                    Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutQuart } }
-                }
-                Text {
+                Rectangle {
                     id: tileIcon
-                    x: 16; anchors.verticalCenter: parent.verticalCenter
-                    text: tile.modelData.icon
-                    color: tile.on ? pop.theme.primary : pop.theme.subtext
-                    font { family: "Material Symbols Rounded"; pixelSize: 20 }
+                    x: 12; anchors.verticalCenter: parent.verticalCenter
+                    width: 34; height: 34; radius: 17
+                    color: tile.on ? pop.theme.primary : tileMa.containsMouse ? pop.theme.outline : pop.theme.containerHigh
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Text {
+                        anchors.centerIn: parent
+                        text: tile.modelData.icon
+                        color: tile.on ? pop.theme.primaryText : pop.theme.subtext
+                        font { family: "Material Symbols Rounded"; pixelSize: 19 }
+                    }
                 }
                 Column {
-                    anchors { left: tileIcon.right; leftMargin: 14; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    spacing: 3
+                    anchors { left: tileIcon.right; leftMargin: 11; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    spacing: 1
                     Text {
                         width: parent.width
-                        text: tile.modelData.title.toUpperCase()
+                        text: tile.modelData.title
                         elide: Text.ElideRight
-                        color: pop.theme.subtext
-                        font { family: pop.mono; pixelSize: 9; letterSpacing: 1 }
+                        color: pop.theme.text
+                        font { family: "Inter"; pixelSize: 13; weight: Font.DemiBold }
                     }
                     Text {
                         width: parent.width
                         text: tile.modelData.sub
                         elide: Text.ElideRight
-                        color: tile.on ? pop.theme.text : pop.theme.subtext
-                        font { family: "Inter"; pixelSize: 13; weight: Font.Medium }
+                        color: pop.theme.subtext
+                        font { family: "Inter"; pixelSize: 11 }
                     }
                 }
                 MouseArea {
@@ -257,7 +253,7 @@ Popup {
         id: sliders
         y: grid.y + grid.height + 14
         width: parent.width
-        spacing: 6
+        spacing: 2
         Gauge {
             width: parent.width; theme: pop.theme
             label: "VOL"; value: Math.round((pop.audio?.volume ?? 0) * 100); off: pop.audio?.muted ?? false
@@ -282,7 +278,7 @@ Popup {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "ACC"
                 color: pop.theme.subtext
-                font { family: pop.mono; pixelSize: 11; letterSpacing: 1; weight: Font.Medium }
+                font { family: "Inter"; pixelSize: 11; letterSpacing: 0.8; weight: Font.Medium }
             }
             Row {
                 x: 48; height: parent.height
@@ -296,7 +292,7 @@ Popup {
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             width: swatch.on ? 18 : swatchMa.containsMouse ? 15 : 12; height: width
-                            radius: 2
+                            radius: width / 2
                             color: swatch.modelData.hex
                             Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         }

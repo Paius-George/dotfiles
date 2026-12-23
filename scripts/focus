@@ -6,7 +6,7 @@
 set -uo pipefail
 state="${XDG_RUNTIME_DIR:-/tmp}/focus.state"
 island="$HOME/.config/quickshell/island"
-gaps_in=4 gaps_out=6     # normal values, as in hyprland.lua
+gaps_in=4 gaps_out=8     # normal values, as in hyprland.lua
 
 on() {
   [[ -e $state ]] && return 0

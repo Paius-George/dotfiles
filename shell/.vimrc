@@ -1,9 +1,9 @@
-" ~/.vimrc - minimal clean config (inherits Kitty + Matugen terminal colors)
+" ~/.vimrc - minimal clean config (inherits the terminal colors)
 set nocompatible
 syntax on
-" Colors from the wallpaper (~/.vim/colors/matugen.vim, written by matugen)
+" Colors from the wallpaper (~/.vim/colors/wallpaper.vim)
 if has('termguicolors') | set termguicolors | endif
-silent! colorscheme matugen
+silent! colorscheme wallpaper
 filetype plugin indent on
 
 " Visuals

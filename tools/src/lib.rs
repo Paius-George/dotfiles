@@ -212,6 +212,14 @@ fn page_of(workspace: i32) -> usize {
     ((workspace.max(1) - 1) / PER_PAGE) as usize
 }
 
+/// Windows on the workspace in view have been seen, so they no longer ask for attention
+/// (the desktop clock does when it opens).
+fn forget_seen(urgent: &mut HashSet<String>, clients: &[Client], active: i32) {
+    for c in clients.iter().filter(|c| c.workspace == active) {
+        urgent.remove(&c.address);
+    }
+}
+
 impl Module {
     fn add_page(&mut self) {
         let first = self.pages.len() as i32 * PER_PAGE + 1;
@@ -244,6 +252,7 @@ impl Module {
     }
 
     fn draw(&mut self) {
+        forget_seen(&mut self.urgent, &self.clients, self.active);
         let mut icons: BTreeMap<i32, String> = BTreeMap::new();
         let mut urgent = HashSet::new();
         for c in &self.clients {
@@ -475,5 +484,13 @@ mod tests {
                     Window ab3 -> z:\n\tworkspace: 1 (1)\n\tclass: Whatever\n";
         let got: Vec<_> = parse_clients(text).into_iter().map(|c| (c.address, c.workspace, c.glyph)).collect();
         assert_eq!(got, [("ab1".into(), 7, glyph("kitty")), ("ab3".into(), 1, OTHER)]);
+    }
+
+    #[test]
+    fn urgent_only_out_of_sight() {
+        let at = |address: &str, workspace| Client { address: address.into(), workspace, glyph: OTHER };
+        let mut urgent: HashSet<String> = ["here", "there", "not-open-yet"].map(String::from).into();
+        forget_seen(&mut urgent, &[at("here", 1), at("there", 2)], 1);
+        assert_eq!(urgent, ["there", "not-open-yet"].map(String::from).into());
     }
 }
