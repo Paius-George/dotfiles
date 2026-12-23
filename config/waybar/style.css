@@ -1,4 +1,5 @@
-/* Floating matte bar. Greys only; the wallpaper accent marks the active workspace and
+/* Three floating matte pieces: workspaces | the clock (drawn by the island) | readouts.
+   Greys only; the wallpaper accent marks the active workspace and
    unread notifications. Panels float just under it (island/popups/Popup.qml). */
 
 @import "colors.css";
@@ -17,15 +18,14 @@
 window#waybar { background: transparent; }
 
 /* 30 px tall with the border: the island is sized to it */
-#waybar > box {
+.modules-left, .modules-right {
   min-height: 28px;
   background-color: @background;
   border: 1px solid @line;
   border-radius: 15px;
 }
-
-.modules-left { margin-left: 4px; }
-.modules-right { margin-right: 6px; }
+.modules-left { padding: 0 4px; }
+.modules-right { padding: 0 6px; }
 
 /* The highlight is a round pill 3 px inside the bar, but the transparent border around it
    still takes the pointer: the whole height of the bar stays clickable. */

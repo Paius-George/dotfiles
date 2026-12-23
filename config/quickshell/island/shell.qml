@@ -315,7 +315,7 @@ ShellRoot {
                     : root.mode === "notif" ? Qt.size(400, 58)
                     : root.mode === "toast" ? Qt.size(toastRow.implicitWidth + 32, root.barHeight)
                     : root.mode === "shot" ? Qt.size(root.shotThumb.width + 16, root.shotThumb.height + 36)
-                    : Qt.size(idleRow.implicitWidth + 28, root.barHeight)
+                    : Qt.size(idleRow.implicitWidth + 32, root.barHeight)
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: root.barTop
                 opacity: win.hideIdle ? 0 : 1
@@ -323,14 +323,14 @@ ShellRoot {
                 width: target.width
                 height: target.height
                 radius: Math.min(theme.corner, height / 2)
-                // matte like the popups (Glass.qml); when idle only the clock is left, on the bar
+                // matte like the popups (Glass.qml); at rest it is the bar's middle piece
                 color: "transparent"
                 clip: true
                 Glass {
                     anchors.fill: parent
                     radius: pill.radius
-                    opacity: root.mode === "idle" ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 90 } }
+                    color: theme.surface
+                    line: theme.outline
                 }
                 Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.OutQuart } }
                 Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutQuart } }
@@ -369,14 +369,13 @@ ShellRoot {
                     }
                 }
 
-                // ---- idle: Thu 17 Dec  HH:MM, centered on the screen; the recording and
-                // music indicators sit to the left of it without pushing it off-center ----
+                // ---- idle: Thu 17 Dec  HH:MM, with the recording and music indicators to the
+                // left of it; the whole row is centered, so the pill has no empty side ----
                 Item {
                     id: idleRow
                     anchors.fill: parent
-                    // room on both sides for the indicators, so the clock stays in the middle
-                    implicitWidth: clockRow.implicitWidth
-                        + (indicators.implicitWidth > 0 ? 2 * (indicators.implicitWidth + 8) : 0)
+                    readonly property real extra: indicators.implicitWidth > 0 ? indicators.implicitWidth + 8 : 0
+                    implicitWidth: clockRow.implicitWidth + extra
                     opacity: root.mode === "idle" ? 1 : 0
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
@@ -433,6 +432,7 @@ ShellRoot {
                     Row {
                         id: clockRow
                         anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: idleRow.extra / 2
                         spacing: 8
                         // dimmed date, then the time
                         Text {

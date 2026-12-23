@@ -1,5 +1,5 @@
-// Floating matte bar: workspaces left, the island's clock drawn over the middle
-// (~/.config/quickshell/island), five readouts right. Everything else (Bluetooth,
+// Floating matte bar in three pieces: workspaces left, the island with the clock in the middle
+// (its own process, ~/.config/quickshell/island), five readouts right. Everything else (Bluetooth,
 // brightness, night light, power profile...) is in the control center (SUPER + A).
 // Every update redraws the whole bar, so modules only update on events or slowly.
 // Started from Waybar V7.2 by HANCORE-linux (github.com/HANCORE-linux/waybar-themes).
